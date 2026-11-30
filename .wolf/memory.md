@@ -3460,3 +3460,8 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 09:45 | Products Excel/CSV import now upserts (SKU→barcode→name match, only changed fields); merged CSV given to user (not committed — public repo) | ProductsClient.tsx, MoreMenu.tsx, exports/ | tsc+eslint ok | ~15k |
+
+## Session: 2026-11-30 11:38
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
