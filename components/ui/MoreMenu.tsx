@@ -66,7 +66,7 @@ export default function MoreMenu({ actions, excel, label = '⋯ עוד' }: Props
         </div>
       )}
       {excel?.onImport && (
-        <input id={fileId} type="file" accept=".xlsx,.xls" aria-label="ייבוא Excel" style={{ display: 'none' }}
+        <input id={fileId} type="file" accept=".xlsx,.xls,.csv" aria-label="ייבוא Excel" style={{ display: 'none' }}
           onChange={e => { excel.onImport!(e); e.target.value = '' }} />
       )}
     </div>
