@@ -343,35 +343,84 @@ export default function ProductsClient() {
     if (!file) return
     const reader = new FileReader()
     reader.onload = async ev => {
-      const wb   = XLSX.read(ev.target?.result, { type: 'binary' })
+      const wb   = XLSX.read(ev.target?.result, { type: 'array', raw: true })
       const ws   = wb.Sheets[wb.SheetNames[0]]
-      const rows = XLSX.utils.sheet_to_json<string[]>(ws, { header: 1 }) as string[][]
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' }) as unknown[][]
       if (rows.length < 2) return showToast('הקובץ ריק', 'error')
 
-      const inserts = rows.slice(1)
-        .filter(r => r[2])
-        .map(r => ({
-          tenant_id:   tenantId.current,
-          sku:         r[0] ? String(r[0]) : null,
-          barcode:     r[1] ? String(r[1]) : null,
-          name:        String(r[2]),
-          category:    r[3] ? String(r[3]) : null,
-          unit:        r[4] ? String(r[4]) : 'יח׳',
-          buy_price:   parseFloat(String(r[5])) || null,
-          sell_price:  parseFloat(String(r[6])) || null,
-          margin:      parseFloat(String(r[7])) || 0,
-          qty:         parseInt(String(r[8])) || 0,
-          min_qty:     parseInt(String(r[9])) || 0,
-          notes:       r[11] ? String(r[11]) : null,
-        }))
+      const txt  = (v: unknown) => { const t = String(v ?? '').trim(); return t || null }
+      const num  = (v: unknown) => { const n = parseFloat(String(v ?? '').replace(/[^\d.-]/g, '')); return isNaN(n) ? null : n }
+      const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase()
+      const supplierByName = new Map(suppliers.map(s => [norm(s.name), s.id]))
 
-      if (inserts.length === 0) return showToast('לא נמצאו שורות תקינות', 'error')
-      const { error } = await sb.from('products').insert(inserts)
-      if (error) return showToast('שגיאה בייבוא', 'error')
-      showToast(`יובאו ${inserts.length} מוצרים ✓`, 'success')
+      type Row = Omit<Product, 'id' | 'tenant_id' | 'created_at' | 'unit_qty'>
+      const parsed: Row[] = rows.slice(1).filter(r => txt(r[2])).map(r => ({
+        sku:         txt(r[0]),
+        barcode:     txt(r[1]),
+        name:        txt(r[2])!,
+        category:    txt(r[3]),
+        unit:        txt(r[4]) ?? 'יח׳',
+        buy_price:   num(r[5]),
+        sell_price:  num(r[6]),
+        margin:      num(r[7]) ?? 0,
+        qty:         Math.trunc(num(r[8]) ?? 0),
+        min_qty:     Math.trunc(num(r[9]) ?? 0),
+        supplier_id: txt(r[10]) ? (supplierByName.get(norm(txt(r[10]))) ?? null) : null,
+        notes:       txt(r[11]),
+      }))
+      if (parsed.length === 0) return showToast('לא נמצאו שורות תקינות', 'error')
+
+      // Match existing products: SKU → barcode → name. Same key twice in the file → last row wins.
+      const bySku = new Map<string, Product>(), byBarcode = new Map<string, Product>(), byName = new Map<string, Product>()
+      for (const p of products) {
+        if (p.sku)     bySku.set(norm(p.sku), p)
+        if (p.barcode) byBarcode.set(norm(p.barcode), p)
+        byName.set(norm(p.name), p)
+      }
+      const keyOf = (r: Row) => r.sku ? 's:' + norm(r.sku) : r.barcode ? 'b:' + norm(r.barcode) : 'n:' + norm(r.name)
+      const uniq = [...new Map(parsed.map(r => [keyOf(r), r])).values()]
+
+      const fields: (keyof Row)[] = ['sku', 'barcode', 'name', 'category', 'unit', 'buy_price', 'sell_price', 'margin', 'qty', 'min_qty', 'supplier_id', 'notes']
+      const same = (a: unknown, b: unknown) =>
+        typeof a === 'number' || typeof b === 'number' ? Number(a ?? 0) === Number(b ?? 0) : (a ?? '') === (b ?? '')
+
+      const inserts: (Row & { tenant_id: string })[] = []
+      const updates: { id: string; patch: Partial<Row> }[] = []
+      let unchanged = 0
+      for (const r of uniq) {
+        const ex = (r.sku && bySku.get(norm(r.sku))) || (r.barcode && byBarcode.get(norm(r.barcode))) || byName.get(norm(r.name))
+        if (!ex) { inserts.push({ ...r, tenant_id: tenantId.current }); continue }
+        const patch: Partial<Row> = {}
+        for (const f of fields) {
+          // empty supplier cell in the file = keep the current supplier
+          if (f === 'supplier_id' && !r.supplier_id) continue
+          if (!same(r[f], ex[f])) (patch as Record<string, unknown>)[f] = r[f]
+        }
+        if (Object.keys(patch).length) updates.push({ id: ex.id, patch })
+        else unchanged++
+      }
+
+      if (inserts.length === 0 && updates.length === 0)
+        return showToast(`אין שינויים (${unchanged} מוצרים זהים)`, 'success')
+
+      progressStart()
+      let failed = 0
+      if (inserts.length) {
+        const { error } = await sb.from('products').insert(inserts)
+        if (error) { console.error('import insert', error); failed += inserts.length }
+      }
+      for (const u of updates) {
+        const { error } = await sb.from('products').update(u.patch).eq('id', u.id)
+        if (error) { console.error('import update', error); failed++ }
+      }
+      progressDone()
+      showToast(
+        `נוספו ${inserts.length} · עודכנו ${updates.length} · ללא שינוי ${unchanged}` + (failed ? ` · ${failed} נכשלו` : ''),
+        failed ? 'error' : 'success',
+      )
       await load()
     }
-    reader.readAsBinaryString(file)
+    reader.readAsArrayBuffer(file)
     e.target.value = ''
   }
 

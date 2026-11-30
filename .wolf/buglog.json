@@ -2029,5 +2029,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-26"
+  },
+  {
+    "id": "bug-111",
+    "timestamp": "2026-11-30T09:45:00Z",
+    "error_message": "ייבוא אקסל למוצרים מייבא הכל שוב ויוצר כפילויות",
+    "file": "components/products/ProductsClient.tsx",
+    "root_cause": "importExcel did a blind insert of every row, no match against existing products; supplier column ignored; CSV not accepted",
+    "fix": "Match by SKU→barcode→name, update only changed fields, insert only new, skip unchanged; dedupe file rows; map supplier by name; read as array+raw (CSV/barcodes as text); MoreMenu accepts .csv; toast shows added/updated/unchanged",
+    "tags": [
+      "excel",
+      "import",
+      "duplicates",
+      "products",
+      "csv"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-11-30T09:45:00Z"
   }
 ]
