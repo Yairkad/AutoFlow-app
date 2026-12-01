@@ -3460,3 +3460,14 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 09:45 | Products Excel/CSV import now upserts (SKU→barcode→name match, only changed fields); merged CSV given to user (not committed — public repo) | ProductsClient.tsx, MoreMenu.tsx, exports/ | tsc+eslint ok | ~15k |
+
+## Session: 2026-12-01 21:56
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 11:30 | Diagnosed "messed up" supplier debts/checks for "צמיגים קונטיננטל" (user deleted a closed ~41,123 debt to re-link checks, recreated it as 4 rows, UI didn't let retroactive-allocation on closed debts). Found: ON DELETE CASCADE on supplier_debt_payments.supplier_debt_id orphans linked checks when a debt is deleted (checks stay, links vanish) — candidate root-cause bug, not yet fixed in code. Also found recreated debt `7d4f7b84` has amount=0 but paid=20423 (data bug, not yet fixed). 2 checks (₪13,123) still unlinked pending user's answer on whether that's already counted. No app code changed — diagnosis + SQL given to user to run themselves. | — (DB data only; no repo code touched) | diagnosis in progress, awaiting user | ~0 |
+
+## Session: 2026-12-01 22:04
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
