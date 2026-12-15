@@ -9,6 +9,17 @@ export type ReceiptStatus =
   | 'cleared'    // check cleared in the bank
   | 'swapped'    // check swapped for cash / transfer on its date (check goes back to the buyer)
   | 'bounced'    // check bounced — still open
+  | 'offset'     // settled by an offset against something else (note says what)
+  | 'partial'    // only part arrived so far — the rest is still open (see parts)
+
+/** One partial payment / offset towards a line. */
+export interface ReceiptPart {
+  amount: number
+  how: 'cash' | 'transfer' | 'check' | 'offset'
+  at: string
+  note?: string
+  by?: string | null
+}
 
 export interface Receipt {
   status: ReceiptStatus
@@ -16,6 +27,7 @@ export interface Receipt {
   how?: 'cash' | 'transfer'   // swapped: what replaced the check
   note?: string
   by?: string | null
+  parts?: ReceiptPart[]   // earlier partial payments / offsets (kept also once fully settled)
 }
 
 export type Receipts = Record<string, Receipt>
@@ -42,15 +54,26 @@ export interface ExpectedPayment {
   due: string                 // yyyy-mm-dd ('' only if the contract has no date either)
   atSigning: boolean          // no date of its own = paid at signing
   receipt: Receipt | null
+  paid: number                // sum of partial payments / offsets so far
+  left: number                // still expected (amount - paid; 0 once settled)
 }
 
 export const RECEIPT_LABEL: Record<ReceiptStatus, string> = {
-  received: '✓ התקבל', cleared: '✓ נפרע', swapped: '🔁 הוחלף', bounced: '↩ חזר',
+  received: '✓ התקבל', cleared: '✓ נפרע', swapped: '🔁 הוחלף', bounced: '↩ חזר', offset: '⇄ קוזז', partial: '◐ חלקי',
 }
 export const KIND_LABEL = { cash: 'מזומן', transfer: 'העברה', check: 'שיק' } as const
+export const PART_LABEL = { cash: 'מזומן', transfer: 'העברה', check: 'שיק', offset: 'קיזוז' } as const
 
-/** Done = nothing more to expect. A bounced check is still owed. */
-export const isSettled = (p: ExpectedPayment) => !!p.receipt && p.receipt.status !== 'bounced'
+/** Done = nothing more to expect. A bounced check or a partly paid line is still owed. */
+export const isSettled = (p: ExpectedPayment) => !!p.receipt && p.receipt.status !== 'bounced' && p.receipt.status !== 'partial'
+
+const sumParts = (r: Receipt | null | undefined) => (r?.parts ?? []).reduce((s, x) => s + (Number(x.amount) || 0), 0)
+
+function withPaid(amount: number, receipt: Receipt | null) {
+  const paid = sumParts(receipt)
+  const settled = !!receipt && receipt.status !== 'bounced' && receipt.status !== 'partial'
+  return { receipt, paid, left: settled ? 0 : Math.max(0, Math.round((amount - paid) * 100) / 100) }
+}
 
 const sameParty = (a: ContractParty, me: Partial<ContractParty> | null) =>
   !!me && ((!!me.idNum?.trim() && a.idNum.trim() === me.idNum.trim()) || (!!me.name?.trim() && a.name.trim() === me.name.trim()))
@@ -77,13 +100,13 @@ export function expectedPayments(rows: ContractPayRow[], me: Partial<ContractPar
       const amount = parseAmount(l.amount)
       if (!amount) continue
       const key = 'l:' + l.id
-      out.push({ ...base, key, kind: l.kind, checkNum: '', amount, due: l.date || signedOn, atSigning: !l.date, receipt: rec[key] ?? null })
+      out.push({ ...base, key, kind: l.kind, checkNum: '', amount, due: l.date || signedOn, atSigning: !l.date, ...withPaid(amount, rec[key] ?? null) })
     }
     if (d.checksOn) d.checks.forEach((c, i) => {
       const amount = parseAmount(c.amount)
       if (!amount) return
       const key = 'c:' + (c.id ?? i)
-      out.push({ ...base, key, kind: 'check', checkNum: c.num, amount, due: c.date || signedOn, atSigning: !c.date, receipt: rec[key] ?? null })
+      out.push({ ...base, key, kind: 'check', checkNum: c.num, amount, due: c.date || signedOn, atSigning: !c.date, ...withPaid(amount, rec[key] ?? null) })
     })
   }
   return out.sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))

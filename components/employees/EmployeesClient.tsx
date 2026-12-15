@@ -48,7 +48,9 @@ interface Employee {
   created_at: string
 }
 
-interface AdjItem { label: string; amount: number }
+// deferred = a deduction marked "לא נוכה": not taken from the salary, kept as an open employee debt
+// on /debts (customer_debts row, id in debt_id).
+interface AdjItem { label: string; amount: number; deferred?: boolean; debt_id?: string | null }
 
 interface Salary {
   id: string
@@ -128,9 +130,14 @@ function waLink(phone: string) {
   return `https://wa.me/${num}`
 }
 
+/** Deductions actually taken from the salary (skips the ones marked "לא נוכה"). */
+function dedSum(deductions: AdjItem[]) {
+  return deductions.reduce((s, d) => s + (d.deferred ? 0 : Number(d.amount) || 0), 0)
+}
+
 function calcTotal(net: number, additions: AdjItem[], deductions: AdjItem[]) {
   const adds = additions.reduce((s, a) => s + (Number(a.amount) || 0), 0)
-  const deds = deductions.reduce((s, d) => s + (Number(d.amount) || 0), 0)
+  const deds = dedSum(deductions)
   return Math.max(0, net + adds - deds)
 }
 
@@ -482,16 +489,49 @@ export default function EmployeesClient() {
     if (!emp) return
     const sal = salaryFor(emp.id)
     if (!sal) return
-    const total = calcTotal(sal.base || 0, adjAdditions, adjDeductions)
+    const deductions = await syncDeferredDebts(emp, sal, sal.deductions || [], adjDeductions)
+    const total = calcTotal(sal.base || 0, adjAdditions, deductions)
     await sb.from('salaries').update({
       additions: adjAdditions,
-      deductions: adjDeductions,
+      deductions,
       notes: adjNotes || null,
       total,
     }).eq('id', sal.id)
     setAdjModal(false)
     loadSalaries()
     showToast('עודכן ✓', 'success')
+  }
+
+  /** Deductions marked "לא נוכה" ↔ open debts on /debts tagged with the employee. */
+  async function syncDeferredDebts(emp: Employee, sal: Salary, prev: AdjItem[], next: AdjItem[]): Promise<AdjItem[]> {
+    const out = next.map(d => ({ ...d }))
+    const keep = new Set<string>()
+    const today = new Date().toLocaleDateString('en-CA')
+    for (const d of out) {
+      if (!d.deferred) { delete d.debt_id; continue }
+      if (!(Number(d.amount) > 0)) continue
+      const description = `קיזוז ממשכורת ${periodLabel(sal.month)} שלא נוכה${d.label ? ` — ${d.label}` : ''}`
+      if (d.debt_id) {
+        await sb.from('customer_debts').update({ amount: d.amount, description }).eq('id', d.debt_id)
+        keep.add(d.debt_id)
+        continue
+      }
+      const id = crypto.randomUUID()
+      const row = { id, tenant_id: tenantId.current, name: emp.full_name, phone: emp.phone, amount: d.amount, paid: 0, is_closed: false, description, date: today }
+      let { error } = await sb.from('customer_debts').insert({ ...row, employee_id: emp.id })
+      if (error && /employee_id/.test(error.message)) ({ error } = await sb.from('customer_debts').insert({ ...row, name: `עובד: ${emp.full_name}` }))
+      if (error) { showToast('שגיאה ברישום החוב: ' + error.message, 'error'); d.deferred = false; continue }
+      d.debt_id = id
+      keep.add(id)
+    }
+    // Deduction removed or no longer "לא נוכה" → remove its debt, unless a payment was already recorded on it
+    for (const d of prev) {
+      if (!d.debt_id || keep.has(d.debt_id)) continue
+      const { data } = await sb.from('customer_debts').select('paid').eq('id', d.debt_id).maybeSingle()
+      if (data && Number(data.paid) > 0) showToast(`לחוב "${d.label}" כבר נרשם תשלום — הוא נשאר במסך החובות`, 'error')
+      else await sb.from('customer_debts').delete().eq('id', d.debt_id)
+    }
+    return out
   }
 
   function adjItem(list: AdjItem[], setList: (l: AdjItem[]) => void, i: number, f: 'label' | 'amount', val: string) {
@@ -606,7 +646,7 @@ export default function EmployeesClient() {
         return {
           emp: e, adds, deds,
           addTotal: adds.reduce((s, a) => s + (Number(a.amount) || 0), 0),
-          dedTotal: deds.reduce((s, d) => s + (Number(d.amount) || 0), 0),
+          dedTotal: dedSum(deds),
         }
       })
       .filter(r => r.adds.length > 0 || r.deds.length > 0)
@@ -624,7 +664,7 @@ export default function EmployeesClient() {
           ${r.adds.length ? r.adds.map(a => `<div>${a.label}: <b>${fmt(a.amount)}</b></div>`).join('') : '<span style="color:#999">—</span>'}
         </td>
         <td style="text-align:right;padding:6px 8px;">
-          ${r.deds.length ? r.deds.map(d => `<div>${d.label}: <b>${fmt(d.amount)}</b></div>`).join('') : '<span style="color:#999">—</span>'}
+          ${r.deds.length ? r.deds.map(d => `<div>${d.label}: <b>${fmt(d.amount)}</b>${d.deferred ? ' <span style="color:#b45309">(לא נוכה — נרשם כחוב)</span>' : ''}</div>`).join('') : '<span style="color:#999">—</span>'}
         </td>
         <td style="text-align:center;padding:6px 8px;color:#16a34a;font-weight:700;">${r.addTotal ? '+' + fmt(r.addTotal) : ''}</td>
         <td style="text-align:center;padding:6px 8px;color:#dc2626;font-weight:700;">${r.dedTotal ? '−' + fmt(r.dedTotal) : ''}</td>
@@ -693,9 +733,10 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
               const isPaid = sal?.is_paid || false
               const net = isPaid ? (sal?.base || 0) : (parseFloat(netMap[e.id] || '') || sal?.base || 0)
               const adds = (sal?.additions || []).reduce((s, a) => s + (Number(a.amount) || 0), 0)
-              const deds = (sal?.deductions || []).reduce((s, d) => s + (Number(d.amount) || 0), 0)
+              const deds = dedSum(sal?.deductions || [])
+              const deferred = (sal?.deductions || []).reduce((s, d) => s + (d.deferred ? Number(d.amount) || 0 : 0), 0)
               const total = isPaid ? (sal?.total || 0) : calcTotal(net, sal?.additions || [], sal?.deductions || [])
-              const hasAdj = adds > 0 || deds > 0
+              const hasAdj = adds > 0 || deds > 0 || deferred > 0
 
               return (
                 <tr key={e.id}>
@@ -734,6 +775,7 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
                         <div style={{ fontSize: '12px' }}>
                           {adds > 0 && <div style={{ color: 'var(--primary)' }}>+{fmt(adds)}</div>}
                           {deds > 0 && <div style={{ color: 'var(--danger)' }}>−{fmt(deds)}</div>}
+                          {deferred > 0 && <div style={{ color: '#b45309' }} title="לא נוכה — נרשם כחוב">⏸ {fmt(deferred)}</div>}
                         </div>
                       ) : (
                         <span style={{ color: 'var(--text-muted)' }}>—</span>
@@ -754,6 +796,7 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
                             {adds > 0 && <span style={{ color: 'var(--primary)' }}>+{fmt(adds)}</span>}
                             {adds > 0 && deds > 0 && <span style={{ color: 'var(--text-muted)' }}>/</span>}
                             {deds > 0 && <span style={{ color: 'var(--danger)' }}>−{fmt(deds)}</span>}
+                            {deferred > 0 && <span style={{ color: '#b45309' }} title="לא נוכה — נרשם כחוב">⏸{fmt(deferred)}</span>}
                             <span style={{ color: 'var(--text-muted)' }}>✏️</span>
                           </>
                         ) : (
@@ -1223,11 +1266,22 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
               onChange={e => adjItem(adjDeductions, setAdjDeductions, i, 'label', e.target.value)} />
             <input className="form-input" style={{ width: '90px' }} type="number" min="0" step="1" placeholder="₪" value={d.amount || ''}
               onChange={e => adjItem(adjDeductions, setAdjDeductions, i, 'amount', e.target.value)} />
+            <label title="העובד מקבל את המשכורת המלאה; הסכום נרשם כחוב של העובד במסך החובות"
+              style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '12px', whiteSpace: 'nowrap', color: d.deferred ? '#b45309' : 'var(--text-muted)', cursor: 'pointer' }}>
+              <input type="checkbox" checked={!!d.deferred}
+                onChange={e => setAdjDeductions(prev => prev.map((x, j) => j === i ? { ...x, deferred: e.target.checked } : x))} />
+              לא נוכה
+            </label>
             <button onClick={() => setAdjDeductions(prev => prev.filter((_, j) => j !== i))}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', fontSize: '18px', padding: '0 4px' }}>×</button>
           </div>
         ))}
         <Button size="sm" variant="secondary" onClick={() => setAdjDeductions(prev => [...prev, { label: '', amount: 0 }])}>+ הוסף ניכוי</Button>
+        {adjDeductions.some(d => d.deferred) && (
+          <p style={{ fontSize: '12px', color: '#b45309', margin: '6px 0 0' }}>
+            ניכוי שסומן &quot;לא נוכה&quot; לא יורד מהמשכורת ונרשם כחוב של העובד במסך החובות.
+          </p>
+        )}
 
         <div style={{ marginTop: '16px' }}>
           <label className="form-label">הערות</label>
@@ -1239,7 +1293,7 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
           const sal = salaryFor(adjEmpId)
           const net = sal?.base || 0
           const addTotal = adjAdditions.reduce((s, a) => s + (Number(a.amount) || 0), 0)
-          const dedTotal = adjDeductions.reduce((s, d) => s + (Number(d.amount) || 0), 0)
+          const dedTotal = dedSum(adjDeductions)
           const preview = calcTotal(net, adjAdditions, adjDeductions)
           return net > 0 ? (
             <div style={{ marginTop: '16px', background: 'var(--success-soft)', borderRadius: '8px', padding: '12px 14px', fontSize: '13px' }}>
@@ -1299,7 +1353,7 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
             const sal = salaryFor(payEmpId)
             const net = sal?.base || 0
             const adds = (sal?.additions || []).reduce((s, a) => s + (Number(a.amount) || 0), 0)
-            const deds = (sal?.deductions || []).reduce((s, d) => s + (Number(d.amount) || 0), 0)
+            const deds = dedSum(sal?.deductions || [])
             const total = calcTotal(net, sal?.additions || [], sal?.deductions || [])
             return (
               <div style={{ background: 'var(--success-soft)', padding: '12px 14px', borderRadius: '8px', fontSize: '13px' }}>
@@ -1343,7 +1397,7 @@ tfoot td { font-weight: 900; background: #f8fafc !important; -webkit-print-color
               <tbody>
                 {histRows.filter(s => (s.total || 0) > 0 || s.is_paid).map(s => {
                   const adds = (s.additions || []).reduce((sum, a) => sum + (Number(a.amount) || 0), 0)
-                  const deds = (s.deductions || []).reduce((sum, d) => sum + (Number(d.amount) || 0), 0)
+                  const deds = dedSum(s.deductions || [])
                   return (
                     <tr key={s.id} style={{ background: s.is_paid ? 'var(--success-soft)' : undefined }}>
                       <td style={tdSt}><strong>{periodLabel(s.month)}</strong></td>

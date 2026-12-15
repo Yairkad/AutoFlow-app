@@ -99,14 +99,14 @@ function ContractChip({ p, wide }: { p: ExpectedPayment; wide?: boolean }) {
     <a href={contractHref(p)} style={{ padding: '10px 14px', borderRadius: '10px', fontSize: '13px', textDecoration: 'none', ...cs }}>
       <div style={{ fontWeight: 700 }}>🚗 {p.buyer} · {KIND_LABEL[p.kind]}{p.checkNum && ` ${p.checkNum}`}</div>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-        <span style={{ fontWeight: 800 }}>{fmt(p.amount)}</span><span>{when}</span>
+        <span style={{ fontWeight: 800 }}>{fmt(p.left)}</span><span>{when}</span>
       </div>
     </a>
   ) : (
     <a href={contractHref(p)} style={{ ...CHIP, ...cs }}>
       <span>🚗 {p.buyer}</span>
       <span style={{ opacity: 0.65, fontWeight: 400 }}>· {KIND_LABEL[p.kind]}</span>
-      <span style={{ fontWeight: 800 }}>{fmt(p.amount)}</span>
+      <span style={{ fontWeight: 800 }}>{fmt(p.left)}</span>
       <span style={{ opacity: 0.75, fontWeight: 500 }}>{when}</span>
     </a>
   )

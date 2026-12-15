@@ -2,13 +2,13 @@ import { SupabaseClient } from '@supabase/supabase-js'
 import ExcelJS from 'exceljs'
 import { supplierEvents, invoiceCoverage } from '@/lib/debts/supplierLedger'
 
-// "ייצוא לאמיר תזרים" — four separate workbooks in the columns Amir Tazrim asked for:
-//   1. open supplier invoices  2. checks + bank transfers paid  3. cash / card paid
-//   4. open customer invoices (תקבולים)
+// "ייצוא לאמיר תזרים" — three separate workbooks in the columns Amir Tazrim asked for:
+//   1. open supplier invoices  2. checks + bank transfers (what the bank will show)
+//   3. open customer invoices (תקבולים). Cash / card are not exported (not in the bank).
 // Invoices are a running account (lib/debts/ledger.ts) — no per-invoice paid status — so an
 // invoice's open amount is derived: payments + credits cover the oldest invoices first.
-// Payments are filtered by the day they were entered (created_at), so "from the last export"
-// gives exactly what's new since then.
+// Checks / transfers are filtered by due date: from today onward by default, or from an
+// explicit earlier date. Open invoices are always the full current state.
 
 export interface AmirFile { name: string; buffer: ArrayBuffer; rows: number }
 
@@ -43,7 +43,7 @@ interface DebtRow {
 interface SchedRow {
   id: string; supplier_id: string | null; amount: number; due_date: string; payment_method: string
   check_number: string | null; is_paid: boolean; allocation_ignored?: boolean | null; handed_date?: string | null
-  description: string; created_at: string
+  description: string
 }
 
 const invNumber = (d: DebtRow) =>
@@ -91,9 +91,9 @@ async function workbook(title: string, headers: string[], rows: (string | number
   return await wb.xlsx.writeBuffer() as ArrayBuffer
 }
 
-const METHOD_HE: Record<string, string> = { check: "צ'ק", transfer: 'העברה בנקאית', bank_transfer: 'העברה בנקאית', cash: 'מזומן', card: 'אשראי' }
+const METHOD_HE: Record<string, string> = { check: 'שיק', transfer: 'העברה בנקאית', bank_transfer: 'העברה בנקאית' }
 
-/** `fromIso` / `toIso` (inclusive, optional) filter payments by the day they were entered. */
+/** Checks / transfers due from `fromIso` (default today) up to `toIso` (optional), inclusive. */
 export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromIso: string | null, toIso: string | null): Promise<AmirFile[]> {
   const [suppliers, customers, sDebts, allocs, sched, cDebts, cPays] = await Promise.all([
     fetchAll<Party>(sb, 'suppliers', tenantId),
@@ -129,15 +129,13 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
   }
   const custLines = openLines(cDebts, custCoverage, d => (d.customer_id ? custById.get(d.customer_id) : undefined))
 
-  // 2 + 3. Payments entered in the chosen range
-  const inRange = (p: SchedRow) => {
-    const day = new Date(p.created_at).toLocaleDateString('en-CA')
-    return (!fromIso || day >= fromIso) && (!toIso || day <= toIso)
-  }
-  const pays = sched.filter(inRange).sort((a, b) => a.due_date.localeCompare(b.due_date))
+  // 2. Checks + transfers by due date — future only unless an earlier start was chosen
+  const from = fromIso || today
+  const inRange = (p: SchedRow) => { const d = p.due_date.slice(0, 10); return d >= from && (!toIso || d <= toIso) }
   const supName = (p: SchedRow) => (p.supplier_id ? supById.get(p.supplier_id)?.name : null) ?? p.description
-  const bankPays = pays.filter(p => ['check', 'transfer', 'bank_transfer'].includes(p.payment_method))
-  const cashPays = pays.filter(p => ['cash', 'card'].includes(p.payment_method))
+  const bankPays = sched
+    .filter(p => ['check', 'transfer', 'bank_transfer'].includes(p.payment_method) && inRange(p))
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))
 
   const invHeaders = ['תאריך ערך צפוי לתשלום', 'תאריך אסמכתא', 'אסמכתא', 'פרטים', 'סכום']
   const invRows = (l: InvoiceLine[]) => l.map(x => [x.due, x.date, x.ref, x.name, x.amount])
@@ -145,14 +143,10 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
   return [
     { name: `חשבוניות ספקים פתוחות ${stamp}.xlsx`, rows: supLines.length,
       buffer: await workbook('חשבוניות ספקים', invHeaders, invRows(supLines), [22, 16, 16, 30, 14], [1, 2], 5) },
-    { name: `צקים והעברות ${stamp}.xlsx`, rows: bankPays.length,
-      buffer: await workbook("צ'קים והעברות", ['סוג תנועה', "מספר צ'ק", 'תאריך פירעון', 'סכום', 'ספק'],
+    { name: `שיקים והעברות ${stamp}.xlsx`, rows: bankPays.length,
+      buffer: await workbook('שיקים והעברות', ['סוג תנועה', 'מספר שיק', 'תאריך פירעון', 'סכום', 'ספק'],
         bankPays.map(p => [METHOD_HE[p.payment_method] ?? p.payment_method, p.payment_method === 'check' ? (p.check_number ?? '') : '', toDate(p.due_date), Number(p.amount), supName(p)]),
         [16, 12, 14, 14, 30], [3], 4) },
-    { name: `מזומן ואשראי ${stamp}.xlsx`, rows: cashPays.length,
-      buffer: await workbook('מזומן ואשראי', ['סוג תנועה', 'תאריך', 'סכום', 'ספק'],
-        cashPays.map(p => [METHOD_HE[p.payment_method] ?? p.payment_method, toDate(p.due_date), Number(p.amount), supName(p)]),
-        [14, 14, 14, 30], [2], 3) },
     { name: `תקבולים - חשבוניות לקוחות פתוחות ${stamp}.xlsx`, rows: custLines.length,
       buffer: await workbook('תקבולים', invHeaders, invRows(custLines), [22, 16, 16, 30, 14], [1, 2], 5) },
   ]
