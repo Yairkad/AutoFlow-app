@@ -859,6 +859,7 @@
 - `089_cars_test_steps.sql` — cars.test_fee_paid/test_passed (+dates); app resets both when test_date moves later (~120 tok)
 - `090_cars_docs_gov_test.sql` — cars.doc_names text[] (card doc chips) + gov_last_test_date (~100 tok)
 - `093_yard_worker_hub.sql` — ════════════════════════════════════════════ (~1248 tok)
+- `123_customer_debts_employee.sql` — customer_debts.employee_id (employee debts from deferred salary deductions) (~80 tok)
 - `094_car_sale_contracts.sql` — ════════════════════════════════════════════ (~671 tok)
 - `099_poa_form_settings.sql` — poa_form_settings (tenant PK): layout JSONB (calibration), proxies/owners JSONB quick-fill lists, RLS by tenant (~350 tok)
 

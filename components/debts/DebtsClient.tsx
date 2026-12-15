@@ -23,6 +23,7 @@ interface CustomerDebt {
   id: string; tenant_id: string; name: string; phone: string | null
   plate: string | null; amount: number; paid: number; description: string | null
   date: string; due_date: string | null; is_closed: boolean; created_at: string
+  employee_id?: string | null   // debt of an employee (payslip deduction marked "לא נוכה")
 }
 
 type Tab    = 'customers' | 'transfers' | 'cars'
@@ -441,6 +442,7 @@ export default function DebtsClient() {
                       >
                         <td style={{ ...tdSt, fontWeight: 600 }}>
                           {d.name}
+                          {d.employee_id && <span style={{ marginRight: 6, fontSize: '11px', fontWeight: 700, background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', borderRadius: '6px', padding: '1px 6px' }}>👷 עובד</span>}
                           {d.description && <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', fontWeight: 400 }}>{d.description}</div>}
                         </td>
                         <td style={{ ...tdSt, color: 'var(--text-muted)' }}>{d.phone || '—'}</td>

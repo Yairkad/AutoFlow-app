@@ -3466,3 +3466,14 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:55 | Gathered requirements: car-sale partial/offset payments, unpaid payslip deduction, Amir export future-only + שיק rename — awaiting user answers | — | questions asked | ~8k |
+
+## Session: 2026-12-15 09:07
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+
+## Session: 2026-12-15 09:40
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 09:40 | Amir export: future checks/transfers by due date, no cash/card file, שיק wording; car-sale partial/offset payments; salary deduction "לא נוכה" → employee debt on /debts (migration 123) | amirExport.ts, AmirExportPanel.tsx, contractPayments.ts, ContractPaymentsPanel.tsx, AlertsPanel.tsx, EmployeesClient.tsx, DebtsClient.tsx, 123_customer_debts_employee.sql | tsc ok | ~60k |
