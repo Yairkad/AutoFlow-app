@@ -43,17 +43,33 @@ export async function GET(req: NextRequest) {
     .select('id').not('drive_refresh_token', 'is', null).not('drive_root_folder_id', 'is', null)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  const results = await Promise.all((tenants ?? []).map(async t => {
-    const url = new URL(req.nextUrl.pathname, req.nextUrl.origin)
+  // Call the public production address, not req.nextUrl.origin: Vercel Cron runs on the deployment's
+  // own *.vercel.app URL, and self-calls to that URL never reached this route (Deployment Protection).
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://auto-flow-app.vercel.app').replace(/\/$/, '')
+
+  const results: { tenant: string; ok: boolean; error?: string }[] = await Promise.all((tenants ?? []).map(async t => {
+    const url = new URL(req.nextUrl.pathname, appUrl)
     url.searchParams.set('tenant', t.id)
     try {
-      const r = await fetch(url, { headers: { authorization: auth }, cache: 'no-store' })
-      const body = await r.json().catch(() => ({}))
-      return { tenant: t.id, ok: r.ok, ...(r.ok ? {} : { error: body.error ?? `HTTP ${r.status}` }) }
+      // redirect: 'manual' — a redirect to a login page must count as a failure, not as a 200.
+      const r = await fetch(url, { headers: { authorization: auth }, cache: 'no-store', redirect: 'manual' })
+      const body = await r.json().catch(() => null)
+      if (r.ok && body?.ok) return { tenant: t.id, ok: true }
+      const msg = (typeof body?.error === 'string' ? body.error : `HTTP ${r.status}`).slice(0, 300)
+      // body.tenant = the child ran and already recorded its own error. Otherwise it was blocked on the
+      // way, so record it here — or nobody would ever see it.
+      if (!body?.tenant) {
+        await sb.from('tenants').update({ last_backup_error: `${new Date().toISOString()} auto backup call failed: ${msg}` }).eq('id', t.id)
+      }
+      return { tenant: t.id, ok: false, error: msg }
     } catch (e) {
       // The child invocation may still finish and record its own result — this only means we lost the reply.
       return { tenant: t.id, ok: false, error: e instanceof Error ? e.message : String(e) }
     }
   }))
-  return NextResponse.json({ results })
+
+  // Report failures as 500 so the run shows as failed in the Vercel logs instead of a green 200.
+  const failed = results.filter(r => !r.ok)
+  if (failed.length) console.error(`auto backup: ${failed.length} of ${results.length} failed`, JSON.stringify(failed))
+  return NextResponse.json({ results }, { status: failed.length ? 500 : 200 })
 }
