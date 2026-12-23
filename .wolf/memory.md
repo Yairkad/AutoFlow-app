@@ -3477,3 +3477,11 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 09:40 | Amir export: future checks/transfers by due date, no cash/card file, שיק wording; car-sale partial/offset payments; salary deduction "לא נוכה" → employee debt on /debts (migration 123) | amirExport.ts, AmirExportPanel.tsx, contractPayments.ts, ContractPaymentsPanel.tsx, AlertsPanel.tsx, EmployeesClient.tsx, DebtsClient.tsx, 123_customer_debts_employee.sql | tsc ok | ~60k |
+
+## Session: 2026-12-23 12:32
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 12:35 | Explored Documents module for a co-branded front-alignment referral form; HTML upload always adds the business banner. Waiting for the form file + choices | DocumentsClient.tsx | no code change | ~8k |
+| 13:10 | Front referral form printing with non-repeating numbers + yard/office log 'פרונט לבן גל' (migration 124) | FrontReferralPanel, FrontReferralsPanel, api/yard/front, frontReferral.ts | tsc/eslint clean, browser-tested on a mock DB | ~90k |
+| 13:25 | Monthly summary + print for פרונט לבן גל | FrontMonthReport.tsx, api/yard/front | month boundaries + print checked on a mock DB | ~15k |

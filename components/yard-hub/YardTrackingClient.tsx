@@ -4,17 +4,24 @@ import { useEffect, useState } from 'react'
 import PageHeader from '@/components/ui/PageHeader'
 import LoansPanel from './LoansPanel'
 import RequestsPanel from './RequestsPanel'
+import FrontReferralsPanel from './FrontReferralsPanel'
+import { useProfile } from '@/lib/contexts/ProfileContext'
+import { LANDING_TENANT_ID } from '@/lib/landingTenant'
 import StockSummaryCards from './StockSummaryCards'
 
-type Tab = 'loans' | 'requests'
+type Tab = 'loans' | 'requests' | 'front'
 
 const TABS: { value: Tab; icon: string; label: string; countKey?: string }[] = [
   { value: 'requests', icon: '⏳', label: 'לקוחות ממתינים', countKey: 'yard_requests' },
   { value: 'loans',    icon: '🔁', label: 'השאלות',          countKey: 'yard_loans' },
+  { value: 'front',    icon: '🎯', label: 'פרונט לבן גל' },
 ]
 
 // Office view of everything the yard workers record — same panels and data as /yard.
 export default function YardTrackingClient() {
+  const { profile } = useProfile()
+  // The בן גל arrangement belongs to אוטו ליין only
+  const tabs = TABS.filter(t => t.value !== 'front' || profile?.tenantId === LANDING_TENANT_ID)
   const [tab, setTab] = useState<Tab>('requests')
   const [counts, setCounts] = useState<Record<string, number>>({})
 
@@ -36,7 +43,7 @@ export default function YardTrackingClient() {
 
       {/* Main tabs — underlined, clearly above the filters inside each section */}
       <div className="flex gap-1 border-b-2 border-slate-200 overflow-x-auto" role="tablist">
-        {TABS.map(t => {
+        {tabs.map(t => {
           const active = tab === t.value
           const n = t.countKey ? counts[t.countKey] ?? 0 : 0
           return (
@@ -55,6 +62,7 @@ export default function YardTrackingClient() {
 
       {tab === 'loans'    && <LoansPanel variant="office" />}
       {tab === 'requests' && <RequestsPanel variant="office" />}
+      {tab === 'front'    && <FrontReferralsPanel variant="office" />}
     </div>
   )
 }

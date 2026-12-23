@@ -21,7 +21,7 @@ export const BACKUP_TABLES = [
   'salaries', 'scheduled_payments', 'expenses', 'income', 'recurring_expenses',
   'quotes', 'car_inspections', 'reminders', 'documents', 'test_transfers',
   'bank_statement_imports', 'bank_statement_lines',
-  'yard_sessions', 'yard_session_items',
+  'yard_sessions', 'yard_session_items', 'front_referrals',
   'tire_inventory_count_sessions',
 ] as const
 
@@ -56,6 +56,8 @@ async function readAll(sb: SupabaseClient, table: string, column: string, values
     q = Array.isArray(values) ? q.in(column, values) : q.eq(column, values)
     const { data, error } = await q
     // Fail loudly: a silently empty table in a backup is worse than no backup.
+    // ...except a table whose migration (124) hasn't been run yet: it can't hold any data.
+    if (error?.code === 'PGRST205' && table === 'front_referrals') return rows
     if (error) throw new Error(`${table}: ${error.message}`)
     rows.push(...(data ?? []))
     if (!data || data.length < PAGE) return rows

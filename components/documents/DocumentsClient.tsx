@@ -15,6 +15,8 @@ import RowActionsMenu from '@/components/ui/RowActionsMenu'
 import PageHeader from '@/components/ui/PageHeader'
 import CarContractsPanel from '@/components/cars/CarContractsPanel'
 import PowerOfAttorneyPanel from '@/components/documents/PowerOfAttorneyPanel'
+import FrontReferralPanel from '@/components/documents/FrontReferralPanel'
+import { LANDING_TENANT_ID } from '@/lib/landingTenant'
 import { printHtml } from '@/lib/print/printHtml'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 
@@ -64,7 +66,7 @@ const emptyForm = {
 }
 
 // One gallery of every form; contracts / power of attorney / the editor open as their own view
-type DocView = 'gallery' | 'editor' | 'contracts' | 'poa'
+type DocView = 'gallery' | 'editor' | 'contracts' | 'poa' | 'front'
 type GalleryFilter = 'all' | 'builtin' | 'mine' | 'templates'
 
 const emptyCol: FormColumn = { label: '', width: 'medium' }
@@ -801,7 +803,7 @@ export default function DocumentsClient() {
   }
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab')
-    if (t === 'poa' || t === 'contracts') { const id = setTimeout(() => setView(t), 0); return () => clearTimeout(id) }
+    if (t === 'poa' || t === 'contracts' || t === 'front') { const id = setTimeout(() => setView(t), 0); return () => clearTimeout(id) }
   }, [])
 
   async function setHidden(key: string, hide: boolean) {
@@ -978,6 +980,9 @@ export default function DocumentsClient() {
     { key: 'b:blank', group: 'builtin', kind: 'טופס', icon: '📄', title: 'דף כותרת ריק', sub: 'לוגו ופרטי העסק + שטח לכתיבה', open: () => ask('דף כותרת ריק', n => printBlankHeader(n, ...B())) },
     { key: 'b:waiver', group: 'builtin', kind: 'טופס', icon: '🤝', title: 'הסרת אחריות מוכר', sub: 'פרטי רכב · מוכר · קונה · חתימות', open: () => printSellerWaiver(...B()) },
   ]
+  // Carries אוטו ליין's own logo, address and prices — not for other garages
+  const isAutoLine = profile?.tenantId === LANDING_TENANT_ID
+  if (isAutoLine) builtins.push({ key: 'b:front', group: 'builtin', kind: 'טופס ממוספר', icon: '🎯', title: 'הפניה לכיוון פרונט', sub: 'אוטו ליין ובן גל · מספור רץ', open: () => openView('front') })
   const hiddenBuiltins = builtins.filter(t => prefs.hidden.includes(t.key))
   const tiles: Tile[] = [
     ...builtins.filter(t => !prefs.hidden.includes(t.key)).map(t => ({
@@ -1051,6 +1056,7 @@ export default function DocumentsClient() {
 
       {view === 'contracts' && <>{backBar('חוזה מכירת רכב')}<CarContractsPanel /></>}
       {view === 'poa' && <>{backBar('ייפוי כוח')}<PowerOfAttorneyPanel /></>}
+      {view === 'front' && isAutoLine && <>{backBar('הפניה לכיוון פרונט')}<FrontReferralPanel /></>}
 
       {/* ── Free document editor: blank page + text boxes ── */}
       {view === 'editor' && freeEdit && (

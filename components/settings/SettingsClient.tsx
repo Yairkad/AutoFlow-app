@@ -95,6 +95,7 @@ const ALL_MODULES = [
   { key: 'yard_lookup',   label: '🔍 רחבה: מחיר / מלאי' },
   { key: 'yard_loans',    label: '🔁 רחבה: השאלות' },
   { key: 'yard_requests', label: '⏳ רחבה: לקוחות ממתינים' },
+  { key: 'yard_front',    label: '🎯 רחבה: פרונט לבן גל' },
   { key: 'yard_reports',  label: '📊 רחבה: דוחות מהירים' },
   { key: 'yard_reports_money', label: '₪ רחבה: סכומים בדוחות' },
   { key: 'yard_tracking', label: '📋 מעקב רחבה (ניהול)' },
