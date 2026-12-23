@@ -4,11 +4,13 @@
 // Numbers are claimed in the DB before the print dialog opens, so none is ever printed twice.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useProfile } from '@/lib/contexts/ProfileContext'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import Button from '@/components/ui/Button'
+import { YARD_TRACKING_KEY } from '@/lib/yard/access'
 import { printHtml } from '@/lib/print/printHtml'
 import {
   MAX_BATCH, MAX_NUMBER, formNo, frontReferralHtml, loadCounter, reserveNumbers, sheetPairs, type FrontCounter,
@@ -22,6 +24,7 @@ export default function FrontReferralPanel() {
   const { showToast } = useToast()
   const { confirm } = useConfirm()
   const tenantId = profile?.tenantId
+  const canTrack = !!profile && (profile.isAdmin || profile.allowedModules.includes(YARD_TRACKING_KEY))
 
   const [counter, setCounter] = useState<FrontCounter | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -56,7 +59,7 @@ export default function FrontReferralPanel() {
     if (!tenantId || error || busy) return
     setBusy(true)
     try {
-      if (!(await confirm({ msg: `להדפיס טפסים ${formNo(a)} עד ${formNo(to)}? אחרי האישור לא יהיה אפשר להדפיס שוב את המספרים האלה.` }))) return
+      if (!(await confirm({ msg: `להדפיס טפסים ${formNo(a)} עד ${formNo(to)}? אחרי האישור לא יהיה אפשר להדפיס שוב את המספרים האלה.`, icon: '🖨️', variant: 'primary', confirmLabel: 'הדפסה' }))) return
       const saved = await reserveNumbers(sb, tenantId, a, c)
       if (!saved) {
         showToast('המספרים האלה כבר נלקחו במחשב אחר. המספר הבא עודכן, אפשר להדפיס שוב', 'error')
@@ -109,6 +112,7 @@ export default function FrontReferralPanel() {
             value={from} onChange={e => setFrom(e.target.value)} />
         </div>
         <Button onClick={print} loading={busy} disabled={!!error}>הדפסה</Button>
+        {canTrack && <Link href="/yard-tracking?tab=front" className="doc-back" style={{ marginInlineStart: 'auto', textDecoration: 'none' }}>📋 רישום וסיכום חודשי</Link>}
       </div>
 
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14, fontSize: 14 }}>
