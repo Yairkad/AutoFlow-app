@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       const r = await fetch(url, { headers: { authorization: auth }, cache: 'no-store', redirect: 'manual' })
       const body = await r.json().catch(() => null)
       if (r.ok && body?.ok) return { tenant: t.id, ok: true }
-      const msg = String(body?.error ?? `HTTP ${r.status}`).slice(0, 300)
+      const msg = (typeof body?.error === 'string' ? body.error : `HTTP ${r.status}`).slice(0, 300)
       // body.tenant = the child ran and already recorded its own error. Otherwise it was blocked on the
       // way, so record it here — or nobody would ever see it.
       if (!body?.tenant) {
