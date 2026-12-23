@@ -56,7 +56,7 @@ export default function FrontReferralPanel() {
     if (!tenantId || error || busy) return
     setBusy(true)
     try {
-      if (!(await confirm({ msg: `להדפיס טפסים ${formNo(a)} עד ${formNo(to)}? אחרי האישור לא יהיה אפשר להדפיס שוב את המספרים האלה.` }))) return
+      if (!(await confirm({ msg: `להדפיס טפסים ${formNo(a)} עד ${formNo(to)}? אחרי האישור לא יהיה אפשר להדפיס שוב את המספרים האלה.`, icon: '🖨️', variant: 'primary', confirmLabel: 'הדפסה' }))) return
       const saved = await reserveNumbers(sb, tenantId, a, c)
       if (!saved) {
         showToast('המספרים האלה כבר נלקחו במחשב אחר. המספר הבא עודכן, אפשר להדפיס שוב', 'error')

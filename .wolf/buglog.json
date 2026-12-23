@@ -2047,5 +2047,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-30T09:45:00Z"
+  },
+  {
+    "id": "bug-112",
+    "timestamp": "2026-12-23T12:55:00Z",
+    "error_message": "חלון אישור ההדפסה של טופס הפניה לפרונט הציג פח אשפה וכפתור 'מחק'",
+    "file": "components/documents/FrontReferralPanel.tsx",
+    "root_cause": "useConfirm defaults to a delete dialog (trash icon, danger, 'מחק')",
+    "fix": "Pass icon, variant: 'primary' and confirmLabel for non-delete confirmations",
+    "tags": [
+      "confirm",
+      "dialog",
+      "print"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T12:55:00Z"
   }
 ]
