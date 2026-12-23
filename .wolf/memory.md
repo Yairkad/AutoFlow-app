@@ -3483,3 +3483,4 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 12:35 | Explored Documents module for a co-branded front-alignment referral form; HTML upload always adds the business banner. Waiting for the form file + choices | DocumentsClient.tsx | no code change | ~8k |
+| 13:10 | Front referral form printing with non-repeating numbers + yard/office log 'פרונט לבן גל' (migration 124) | FrontReferralPanel, FrontReferralsPanel, api/yard/front, frontReferral.ts | tsc/eslint clean, browser-tested on a mock DB | ~90k |

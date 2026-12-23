@@ -545,6 +545,7 @@
 ## components/documents/
 
 - `DriveFilesPanel.tsx` — DriveFilesPanel (~3374 tok)
+- `FrontReferralPanel.tsx` — Documents ?tab=front: numbered front-alignment referral forms (אוטו ליין × בן גל), quantity + auto-continuing number, preview, print (~2000 tok)
 - `FreeDocEditor.tsx` — Opens a print window with the page laid out exactly as in the editor (~3613 tok)
 - `LabelsPanel.tsx` — Documents tab 'מדבקות': car key-tag / wide label (plate, make-model-year, cars.car_code = קוד קודן) and product price label (name, price, barcode); search cars/products, real-size preview, copies; prints via QZ Tray to the chosen printer (localStorage labels.printer), fallback printHtml. Prefs (tag size, logo, price size) in localStorage labels.prefs (~6400 tok)
 - `PowerOfAttorneyPanel.tsx` — Documents tab 'ייפוי כוח': official MoT PDF (pdfjs → PNG) as background, transparent fields on top; calibration mode (drag / arrows, per-field x,y,w,h,fs + printer offset mm) saved in poa_form_settings.layout; quick-fill lists for proxies + owners; print only (~5500 tok)
@@ -673,6 +674,7 @@
 - `QuickReportsPanel.tsx` — ils (~1502 tok)
 - `RequestsPanel.tsx` — emptyForm (~3389 tok)
 - `StockSummaryCards.tsx` — Office: tire stock value + how up to date the stock data is. (~874 tok)
+- `FrontReferralsPanel.tsx` — 'פרונט לבן גל' (yard /yard/front + office tracking tab): plate + form no → done / not done, list, search (~2300 tok)
 - `ui.tsx` — Page frame: dark top bar on the yard terminal, plain block on the office page. (~1642 tok)
 - `YardTrackingClient.tsx` — TABS (~794 tok)
 
@@ -827,6 +829,8 @@
 
 ## lib/yard/
 
+- `front.ts` — FrontReferral type + parseFrontReferral validation (API: app/api/yard/front) (~350 tok)
+
 - `access.ts` — Sees money amounts in the quick reports (worker side). (~779 tok)
 - `hub.ts` — Still waiting for the tire itself — these get the "it just arrived" alert on receive. (~921 tok)
 
@@ -896,3 +900,5 @@
 - `supabase/migrations/121_recurring_payment_method.sql` — recurring_expenses.payment_method (null=unset); clears default cash on generated expenses
 - `supabase/migrations/122_supplier_recurring_charge_unique.sql` — unique (recurring_item_id, month) for fixed recurring supplier charges (skipped if dups exist)
 - `lib/utils/pageCache.ts` — in-memory per-tab page data cache (get/set/clearPageCache); used by checks journal, suppliers, customers, inspections, products, tires, stock to show last data instantly on return (stale-while-revalidate). Cleared on logout/login.
+- `lib/forms/frontReferral.ts` — front referral form HTML/CSS, sheetPairs (cut-and-stack order), loadCounter/reserveNumbers (~2300 tok)
+- `supabase/migrations/124_front_referrals.sql` — front_referrals table (~350 tok)

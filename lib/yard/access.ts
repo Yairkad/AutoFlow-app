@@ -4,7 +4,7 @@
 
 export type YardKey =
   | 'yard_terminal' | 'yard_receive' | 'yard_lookup'
-  | 'yard_loans' | 'yard_requests' | 'yard_reports' | 'yard_count'
+  | 'yard_loans' | 'yard_requests' | 'yard_reports' | 'yard_count' | 'yard_front'
 
 export interface YardSection { key: YardKey; href: string; icon: string; label: string }
 
@@ -15,6 +15,7 @@ export const YARD_SECTIONS: YardSection[] = [
   { key: 'yard_count',    href: '/yard/count',       icon: '🔢', label: 'ספירת מלאי' },
   { key: 'yard_loans',    href: '/yard/loans',       icon: '🔁', label: 'השאלות' },
   { key: 'yard_requests', href: '/yard/requests',    icon: '⏳', label: 'לקוחות ממתינים' },
+  { key: 'yard_front',    href: '/yard/front',       icon: '🎯', label: 'פרונט לבן גל' },
   { key: 'yard_reports',  href: '/yard/reports',     icon: '📊', label: 'דוחות מהירים' },
 ]
 

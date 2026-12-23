@@ -1,0 +1,25 @@
+// Front-alignment forms from בן גל: the printed number + plate, marked done / not done.
+
+export type FrontStatus = 'done' | 'not_done'
+
+export interface FrontReferral {
+  id: string
+  form_no: number
+  plate: string
+  status: FrontStatus
+  created_by_name: string | null
+  updated_by_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Validated row, or the (Hebrew) reason it can't be saved. */
+export function parseFrontReferral(b: { form_no?: unknown; plate?: unknown; status?: unknown }):
+  { form_no: number; plate: string; status: FrontStatus } | string {
+  const form_no = Number(b.form_no)
+  const plate = String(b.plate ?? '').replace(/\D/g, '')
+  if (plate.length < 5 || plate.length > 8) return 'מספר רכב לא תקין'
+  if (!Number.isInteger(form_no) || form_no < 1 || form_no > 9999) return 'מספר טופס לא תקין'
+  if (b.status !== 'done' && b.status !== 'not_done') return 'יש לבחור בוצע או לא בוצע'
+  return { form_no, plate, status: b.status }
+}

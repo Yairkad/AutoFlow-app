@@ -1,0 +1,37 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { requireYard } from '@/lib/auth/yard-token'
+import { createServiceClient } from '@/lib/supabase/service'
+import { formatPlate } from '@/lib/yard/types'
+import { parseFrontReferral } from '@/lib/yard/front'
+
+// GET /api/yard/front — בן גל front-alignment forms that came in, newest first
+export async function GET() {
+  const auth = await requireYard('yard_front')
+  if ('error' in auth) return auth.error
+  const { data, error } = await createServiceClient().from('front_referrals').select('*')
+    .eq('tenant_id', auth.user.tenantId)
+    .order('created_at', { ascending: false }).limit(1000)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json(data)
+}
+
+// POST /api/yard/front {form_no, plate, status}
+export async function POST(req: NextRequest) {
+  const auth = await requireYard('yard_front')
+  if ('error' in auth) return auth.error
+  const row = parseFrontReferral(await req.json())
+  if (typeof row === 'string') return NextResponse.json({ error: row }, { status: 400 })
+
+  const sb = createServiceClient()
+  const { data, error } = await sb.from('front_referrals').insert({
+    ...row, tenant_id: auth.user.tenantId, created_by_name: auth.user.name,
+  }).select().single()
+  if (error?.code === '23505') {
+    const { data: old } = await sb.from('front_referrals').select('plate, created_at')
+      .eq('tenant_id', auth.user.tenantId).eq('form_no', row.form_no).maybeSingle()
+    const when = old ? ` (רכב ${formatPlate(old.plate)}, ${new Date(old.created_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })})` : ''
+    return NextResponse.json({ error: `טופס ${row.form_no} כבר נרשם${when}` }, { status: 409 })
+  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json(data)
+}
