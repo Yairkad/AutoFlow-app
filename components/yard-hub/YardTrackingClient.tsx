@@ -25,6 +25,13 @@ export default function YardTrackingClient() {
   const [tab, setTab] = useState<Tab>('requests')
   const [counts, setCounts] = useState<Record<string, number>>({})
 
+  // Linkable: /yard-tracking?tab=front (opened from the form's print screen)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') !== 'front' || profile?.tenantId !== LANDING_TENANT_ID) return
+    const id = setTimeout(() => setTab('front'), 0)
+    return () => clearTimeout(id)
+  }, [profile?.tenantId])
+
   // Open items per section (badge on the tab); refreshed when switching tabs
   useEffect(() => {
     fetch('/api/yard/counts').then(r => r.ok ? r.json() : {}).then(setCounts).catch(() => {})
