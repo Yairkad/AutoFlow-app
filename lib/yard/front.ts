@@ -13,6 +13,10 @@ export interface FrontReferral {
   updated_at: string
 }
 
+/** Month (YYYY-MM, Israel time) a form counts in: when it was last marked done / not done. */
+export const frontMonth = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }).slice(0, 7)
+
 /** Validated row, or the (Hebrew) reason it can't be saved. */
 export function parseFrontReferral(b: { form_no?: unknown; plate?: unknown; status?: unknown }):
   { form_no: number; plate: string; status: FrontStatus } | string {

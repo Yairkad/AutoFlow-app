@@ -10,6 +10,7 @@ import { useLiveRefresh } from '@/lib/hooks/useLiveRefresh'
 import { formNo } from '@/lib/forms/frontReferral'
 import { parseFrontReferral, type FrontReferral, type FrontStatus } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
+import FrontMonthReport from './FrontMonthReport'
 import { Chips, Empty, Field, HubFrame, IconBtn, api, fmtDate, inputCls, inputStyle, type HubVariant } from './ui'
 
 const big: React.CSSProperties = { ...inputStyle, fontSize: 20, fontWeight: 700, direction: 'ltr', textAlign: 'center' }
@@ -94,6 +95,8 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
             style={{ padding: 13, fontSize: 17, background: 'var(--danger-soft)', color: 'var(--danger)' }}>✗ לא בוצע</button>
         </div>
       </div>
+
+      {variant === 'office' && <FrontMonthReport rows={rows} />}
 
       <div className="flex gap-3 flex-wrap items-center">
         <Chips value={view} onChange={setView} options={[

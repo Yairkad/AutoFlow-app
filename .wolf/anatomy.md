@@ -674,6 +674,7 @@
 - `QuickReportsPanel.tsx` — ils (~1502 tok)
 - `RequestsPanel.tsx` — emptyForm (~3389 tok)
 - `StockSummaryCards.tsx` — Office: tire stock value + how up to date the stock data is. (~874 tok)
+- `FrontMonthReport.tsx` — office only: monthly done / not-done summary of בן גל forms + print (~1300 tok)
 - `FrontReferralsPanel.tsx` — 'פרונט לבן גל' (yard /yard/front + office tracking tab): plate + form no → done / not done, list, search (~2300 tok)
 - `ui.tsx` — Page frame: dark top bar on the yard terminal, plain block on the office page. (~1642 tok)
 - `YardTrackingClient.tsx` — TABS (~794 tok)
