@@ -3492,3 +3492,9 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:35 | Front referrals: MoT vehicle lookup, admin-only edit/delete, form scan to Drive, invoice checkbox + filter (migration 125) | FrontReferralsPanel, FrontEditSheet, api/yard/front, receipts.ts | browser-tested on a mock DB, real plate registry | ~45k |
+
+## Session: 2026-12-27 08:37
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:38 | Opened PR 110 (front referrals details); migration 125 must be run before merge | - | open | ~2k |
