@@ -3497,3 +3497,9 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:19 | Disk IO email #4 (12-27): MCP still no permission; code recheck: no realtime channels, polling 20-180s, only new nightly load = backup fixed 12-23 (DB was ~36MB, unlikely cause); asked user for a fresh stats query + infra graph | — | awaiting data | ~8k |
+
+## Session: 2026-12-27 08:30
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:31 | Disk IO #4: user's stats clear app SQL; advised graph + full restart | .wolf/cerebrum.md | awaiting user | ~4k |
