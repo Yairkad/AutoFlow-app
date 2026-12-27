@@ -3486,3 +3486,14 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | 13:10 | Front referral form printing with non-repeating numbers + yard/office log 'פרונט לבן גל' (migration 124) | FrontReferralPanel, FrontReferralsPanel, api/yard/front, frontReferral.ts | tsc/eslint clean, browser-tested on a mock DB | ~90k |
 | 13:25 | Monthly summary + print for פרונט לבן גל | FrontMonthReport.tsx, api/yard/front | month boundaries + print checked on a mock DB | ~15k |
 | 12:56 | Front referral: print dialog fix + link to the tracking list (/yard-tracking?tab=front) | FrontReferralPanel, YardTrackingClient | browser-tested | ~8k |
+
+## Session: 2026-12-27 08:13
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+
+## Session: 2026-12-27 08:19
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:19 | Disk IO email #4 (12-27): MCP still no permission; code recheck: no realtime channels, polling 20-180s, only new nightly load = backup fixed 12-23 (DB was ~36MB, unlikely cause); asked user for a fresh stats query + infra graph | — | awaiting data | ~8k |
