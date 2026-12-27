@@ -674,6 +674,7 @@
 - `QuickReportsPanel.tsx` — ils (~1502 tok)
 - `RequestsPanel.tsx` — emptyForm (~3389 tok)
 - `StockSummaryCards.tsx` — Office: tire stock value + how up to date the stock data is. (~874 tok)
+- `FrontEditSheet.tsx` — admin only: fix plate / form number, scan the paper form (Drive: פרונט בן גל/<year>/<month>) (~1100 tok)
 - `FrontMonthReport.tsx` — office only: monthly done / not-done summary of בן גל forms + print (~1300 tok)
 - `FrontReferralsPanel.tsx` — 'פרונט לבן גל' (yard /yard/front + office tracking tab): plate + form no → done / not done, list, search (~2300 tok)
 - `ui.tsx` — Page frame: dark top bar on the yard terminal, plain block on the office page. (~1642 tok)
@@ -903,3 +904,5 @@
 - `lib/utils/pageCache.ts` — in-memory per-tab page data cache (get/set/clearPageCache); used by checks journal, suppliers, customers, inspections, products, tires, stock to show last data instantly on return (stale-while-revalidate). Cleared on logout/login.
 - `lib/forms/frontReferral.ts` — front referral form HTML/CSS, sheetPairs (cut-and-stack order), loadCounter/reserveNumbers (~2300 tok)
 - `supabase/migrations/124_front_referrals.sql` — front_referrals table (~350 tok)
+- `lib/yard/frontVehicle.ts` — server: vehicle label from data.gov.il, 5s limit (~150 tok)
+- `supabase/migrations/125_front_referrals_details.sql` — front_referrals: vehicle, invoiced, scan_file_id, scan_url (~150 tok)

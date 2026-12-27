@@ -1,6 +1,7 @@
 'use client'
 
 // פרונט לבן גל: type the plate + the number printed on the form, tap בוצע / לא בוצע.
+// The yard only logs. Changing, deleting, scanning the form and marking the invoice: admin, office page.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
@@ -8,12 +9,19 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { SkeletonList } from '@/components/ui/Skeleton'
 import { useLiveRefresh } from '@/lib/hooks/useLiveRefresh'
 import { formNo } from '@/lib/forms/frontReferral'
-import { parseFrontReferral, type FrontReferral, type FrontStatus } from '@/lib/yard/front'
+import { useProfile } from '@/lib/contexts/ProfileContext'
+import { parseFrontReferral, vehicleLabel, type FrontReferral, type FrontStatus } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
 import FrontMonthReport from './FrontMonthReport'
+import FrontEditSheet from './FrontEditSheet'
 import { Chips, Empty, Field, HubFrame, IconBtn, api, fmtDate, inputCls, inputStyle, type HubVariant } from './ui'
 
 const big: React.CSSProperties = { ...inputStyle, fontSize: 20, fontWeight: 700, direction: 'ltr', textAlign: 'center' }
+const STATUS: Record<FrontStatus, string> = { done: '✓ בוצע', not_done: '✗ לא בוצע' }
+const pill = (s: FrontStatus): React.CSSProperties => ({
+  padding: '8px 12px', fontSize: 14, whiteSpace: 'nowrap',
+  background: s === 'done' ? 'var(--success-soft)' : 'var(--danger-soft)', color: s === 'done' ? 'var(--success)' : 'var(--danger)',
+})
 const saveBtn = 'flex-1 rounded-xl font-bold disabled:opacity-40'
 
 export default function FrontReferralsPanel({ variant }: { variant: HubVariant }) {
@@ -24,9 +32,27 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
   const [plate, setPlate]   = useState('')
   const [no, setNo]         = useState('')
   const [saving, setSaving] = useState(false)
-  const [view, setView]     = useState<'all' | FrontStatus>('all')
+  const [view, setView]     = useState<'all' | FrontStatus | 'to_invoice'>('all')
   const [search, setSearch] = useState('')
   const plateRef = useRef<HTMLInputElement>(null)
+  const { profile } = useProfile()   // null on the yard terminal
+  const canEdit = variant === 'office' && !!profile?.isAdmin
+  const [editing, setEditing] = useState<FrontReferral | null>(null)
+
+  // Ministry of Transport lookup while typing — shown for confirmation, never blocks saving
+  const [found, setFound] = useState<{ plate: string; label: string | null } | null>(null)
+  useEffect(() => {
+    if (plate.length < 7) return
+    let stale = false
+    const id = setTimeout(() => {
+      fetch(`/api/public/plate?plate=${plate}`).then(r => r.json())
+        .then(v => { if (!stale) setFound({ plate, label: vehicleLabel(v) }) })
+        .catch(() => { if (!stale) setFound({ plate, label: null }) })
+    }, 350)
+    return () => { stale = true; clearTimeout(id) }
+  }, [plate])
+  const lookup = plate.length < 7 ? '' : found?.plate !== plate ? 'מחפש במשרד התחבורה...'
+    : found.label ? `🚗 ${found.label}` : 'הרכב לא נמצא במשרד התחבורה. אפשר לרשום בכל זאת'
 
   const load = useCallback(async () => {
     try { setRows(await api<FrontReferral[]>('/api/yard/front')); setFailed(false) }
@@ -49,15 +75,16 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
     finally { setSaving(false) }
   }
 
-  async function toggle(r: FrontReferral) {
+  const replace = (saved: FrontReferral) => setRows(list => (list ?? []).map(x => x.id === saved.id ? saved : x))
+
+  async function patch(r: FrontReferral, body: Partial<FrontReferral>) {
     try {
-      const saved = await api<FrontReferral>(`/api/yard/front/${r.id}`, 'PATCH', { status: r.status === 'done' ? 'not_done' : 'done' })
-      setRows(list => (list ?? []).map(x => x.id === r.id ? saved : x))
+      replace(await api<FrontReferral>(`/api/yard/front/${r.id}`, 'PATCH', body))
     } catch (e) { showToast((e as Error).message, 'error') }
   }
 
   async function remove(r: FrontReferral) {
-    if (!(await confirm({ msg: `למחוק את הרישום של טופס ${formNo(r.form_no)} (רכב ${formatPlate(r.plate)})?`, variant: 'danger' }))) return
+    if (!(await confirm({ msg: `למחוק את הרישום של טופס ${formNo(r.form_no)} (רכב ${formatPlate(r.plate)})?${r.scan_url ? ' הסריקה תישאר בדרייב.' : ''}`, variant: 'danger' }))) return
     try {
       await api(`/api/yard/front/${r.id}`, 'DELETE')
       setRows(list => (list ?? []).filter(x => x.id !== r.id))
@@ -66,8 +93,9 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
 
   const all = rows ?? []
   const n = (s: FrontStatus) => all.filter(r => r.status === s).length
+  const toInvoice = (r: FrontReferral) => r.status === 'done' && !r.invoiced
   const q = search.replace(/\D/g, '')
-  const shown = all.filter(r => (view === 'all' || r.status === view) &&
+  const shown = all.filter(r => (view === 'all' || (view === 'to_invoice' ? toInvoice(r) : r.status === view)) &&
     (!q || r.plate.includes(q) || formNo(r.form_no).includes(q)))
   const ready = plate !== '' && no !== '' && !saving
 
@@ -88,6 +116,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
             </Field>
           </div>
         </div>
+        {lookup && <p role="status" style={{ fontSize: 15, fontWeight: 600, color: found?.plate === plate && found.label ? 'var(--text)' : 'var(--text-muted)' }}>{lookup}</p>}
         <div className="flex gap-3">
           <button type="button" disabled={!ready} onClick={() => save('done')} className={saveBtn}
             style={{ padding: 13, fontSize: 17, background: 'var(--success)', color: '#fff' }}>✓ בוצע</button>
@@ -99,11 +128,15 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
       {variant === 'office' && <FrontMonthReport rows={rows} />}
 
       <div className="flex gap-3 flex-wrap items-center">
+        {/* four filters don't fit a phone: scroll sideways */}
+        <div style={{ maxWidth: '100%', overflowX: 'auto' }}><div style={{ minWidth: canEdit ? 410 : 0 }}>
         <Chips value={view} onChange={setView} options={[
           { value: 'all', label: 'הכול', count: all.length },
           { value: 'done', label: 'בוצע', count: n('done') },
           { value: 'not_done', label: 'לא בוצע', count: n('not_done') },
+          ...(canEdit ? [{ value: 'to_invoice' as const, label: 'בלי חשבונית', count: all.filter(toInvoice).length }] : []),
         ]} />
+        </div></div>
         <input type="search" inputMode="numeric" aria-label="חיפוש לפי רכב או מספר טופס" placeholder="חיפוש רכב או מספר טופס"
           className={inputCls} style={{ ...inputStyle, flex: '1 1 180px', width: 'auto', maxWidth: 320 }} value={search} onChange={e => setSearch(e.target.value)} />
       </div>
@@ -114,23 +147,35 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
         : (
           <div className="bg-white border border-slate-200 rounded-2xl" style={{ overflow: 'hidden' }}>
             {shown.map((r, i) => (
-              <div key={r.id} className="flex items-center gap-3" style={{ padding: '10px 14px', borderTop: i ? '1px solid var(--border)' : 0 }}>
+              <div key={r.id} className="flex items-center gap-3 flex-wrap" style={{ padding: '10px 14px', borderTop: i ? '1px solid var(--border)' : 0 }}>
                 <b dir="ltr" style={{ width: 48, fontSize: 15 }}>{formNo(r.form_no)}</b>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: '1 1 130px', minWidth: 0 }}>
                   <div dir="ltr" style={{ fontWeight: 700, fontSize: 16, textAlign: 'right' }}>{formatPlate(r.plate)}</div>
+                  {r.vehicle && <div style={{ fontSize: 13.5 }}>{r.vehicle}</div>}
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                     {[fmtDate(r.created_at), r.updated_by_name ?? r.created_by_name].filter(Boolean).join(' · ')}
                   </div>
                 </div>
-                <button type="button" onClick={() => toggle(r)} title="לחיצה מחליפה בין בוצע ללא בוצע" className="rounded-lg font-bold"
-                  style={{ padding: '8px 12px', fontSize: 14, whiteSpace: 'nowrap', background: r.status === 'done' ? 'var(--success-soft)' : 'var(--danger-soft)', color: r.status === 'done' ? 'var(--success)' : 'var(--danger)' }}>
-                  {r.status === 'done' ? '✓ בוצע' : '✗ לא בוצע'}
-                </button>
-                <IconBtn title="מחיקת הרישום" tone="danger" onClick={() => remove(r)}>🗑️</IconBtn>
+                {canEdit && (
+                  <label className="flex items-center gap-1.5" style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', minHeight: 38 }}>
+                    <input type="checkbox" checked={!!r.invoiced} onChange={e => patch(r, { invoiced: e.target.checked })} style={{ width: 17, height: 17 }} />
+                    יצאה חשבונית
+                  </label>
+                )}
+                {canEdit ? (
+                  <button type="button" onClick={() => patch(r, { status: r.status === 'done' ? 'not_done' : 'done' })} title="לחיצה מחליפה בין בוצע ללא בוצע"
+                    className="rounded-lg font-bold" style={pill(r.status)}>{STATUS[r.status]}</button>
+                ) : <span className="rounded-lg font-bold" style={pill(r.status)}>{STATUS[r.status]}</span>}
+                {canEdit && <>
+                  {r.scan_url && <IconBtn title="פתיחת הסריקה" href={r.scan_url}>📄</IconBtn>}
+                  <IconBtn title={r.scan_url ? 'עריכה' : 'עריכה וסריקת הטופס'} onClick={() => setEditing(r)}>{r.scan_url ? '✏️' : '📠'}</IconBtn>
+                  <IconBtn title="מחיקת הרישום" tone="danger" onClick={() => remove(r)}>🗑️</IconBtn>
+                </>}
               </div>
             ))}
           </div>
         )}
+      {editing && profile && <FrontEditSheet row={editing} tenantId={profile.tenantId} onSaved={replace} onClose={() => setEditing(null)} />}
     </HubFrame>
   )
 }

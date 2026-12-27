@@ -11,7 +11,15 @@ export interface FrontReferral {
   updated_by_name: string | null
   created_at: string
   updated_at: string
+  // migration 125
+  vehicle?: string | null
+  invoiced?: boolean
+  scan_file_id?: string | null
+  scan_url?: string | null
 }
+
+export const vehicleLabel = (v: { make?: string | null; model?: string | null; year?: number | null } | null) =>
+  v ? [v.make, v.model, v.year].filter(Boolean).join(' ') || null : null
 
 /** Month (YYYY-MM, Israel time) a form counts in: when it was last marked done / not done. */
 export const frontMonth = (iso: string) =>
