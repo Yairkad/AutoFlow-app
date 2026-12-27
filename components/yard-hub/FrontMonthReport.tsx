@@ -12,10 +12,12 @@ import { frontMonth, type FrontReferral, type FrontStatus } from '@/lib/yard/fro
 import { formatPlate } from '@/lib/yard/types'
 import { api, fmtDate, inputCls, inputStyle } from './ui'
 
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 const table = (title: string, rows: FrontReferral[]) => !rows.length ? '' : `
   <h2>${title} (${rows.length})</h2>
-  <table><thead><tr><th></th><th>מס׳ טופס</th><th>מס׳ רכב</th><th>תאריך</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${formNo(r.form_no)}</td><td><bdi dir="ltr">${formatPlate(r.plate)}</bdi></td><td>${fmtDate(r.updated_at)}</td></tr>`).join('')}
+  <table><thead><tr><th></th><th>מס׳ טופס</th><th>מס׳ רכב</th><th>רכב</th><th>תאריך</th><th>חשבונית</th></tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${formNo(r.form_no)}</td><td><bdi dir="ltr">${formatPlate(r.plate)}</bdi></td><td>${esc(r.vehicle ?? '')}</td><td>${fmtDate(r.updated_at)}</td><td>${r.invoiced ? '✓' : ''}</td></tr>`).join('')}
   </tbody></table>`
 
 /** rows: the panel's list — any change in it refetches the month. */

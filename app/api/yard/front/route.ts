@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireYard } from '@/lib/auth/yard-token'
 import { createServiceClient } from '@/lib/supabase/service'
 import { formatPlate } from '@/lib/yard/types'
+import { frontVehicle } from '@/lib/yard/frontVehicle'
 import { frontMonth, parseFrontReferral, type FrontReferral } from '@/lib/yard/front'
 
 // GET /api/yard/front — בן גל front-alignment forms that came in, newest first
@@ -52,5 +53,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `טופס ${row.form_no} כבר נרשם${when}` }, { status: 409 })
   }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+  // Vehicle details go in a separate step, so a registry problem never loses the entry itself
+  const vehicle = await frontVehicle(row.plate)
+  if (!vehicle) return NextResponse.json(data)
+  const { data: full } = await sb.from('front_referrals').update({ vehicle }).eq('id', data.id).select().single()
+  return NextResponse.json(full ?? data)
 }
