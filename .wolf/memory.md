@@ -3517,3 +3517,9 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 10:59 | Opened PR 111 (Amir export supplier spread); no migration | - | open | ~2k |
+
+## Session: 2026-12-28 11:24
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 11:05 | Amir export: fixed file names without date | amirExport.ts, AmirExportPanel.tsx | tests ok | ~4k |

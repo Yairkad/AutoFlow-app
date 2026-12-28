@@ -55,7 +55,7 @@ export default function AmirExportPanel({ tenantId }: { tenantId: string }) {
     try {
       const { files, stale: left } = await buildAmirFiles(supabase, tenantId, from || null, to || null, spread)
       const folder = await saveFiles(FOLDER_KEY, files)
-      const counts = files.map(f => `${f.name.replace(/ \d.*$/, '')}: ${f.rows}`).join(' · ')
+      const counts = files.map(f => `${f.name.replace('.xlsx', '')}: ${f.rows}`).join(' · ')
       setMsg({ ok: true, text: `${folder ? `נשמרו ${files.length} קבצים בתיקייה "${folder}"` : `הורדו ${files.length} קבצים`} — ${counts}` })
       setStale(left)
       const day = today()
@@ -103,6 +103,8 @@ export default function AmirExportPanel({ tenantId }: { tenantId: string }) {
         שיקים והעברות: רק תנועות עתידיות לפי תאריך פירעון. אפשר לבחור תאריך התחלה מוקדם יותר כדי לכלול גם תנועות שעברו. חשבוניות הלקוחות הן תמיד המצב הנוכחי.
         <br />
         תשלומים צפויים לספקים: מה שעוד אין עליו שיק או העברה רשומים, מחולק לתשלומים ב־10 לכל חודש. שיק שנרשם יוצא בתאריך שלו ומחליף את ההערכה.
+        <br />
+        שמות הקבצים קבועים: כל ייצוא לאותה תיקייה מחליף את הקבצים הקודמים.
       </p>
       {stale.length > 0 && (
         <details style={{ fontSize: '12.5px' }}>

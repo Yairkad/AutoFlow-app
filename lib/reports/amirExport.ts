@@ -10,6 +10,7 @@ import { openSupplierDebt, spreadDebt, type SpreadOptions } from '@/lib/reports/
 // Checks / transfers are filtered by due date: from today onward by default, or from an
 // explicit earlier date. The other two files are always the current state.
 
+// File names are fixed (no date): Amir keeps reading the same file, each export overwrites it.
 export interface AmirFile { name: string; buffer: ArrayBuffer; rows: number }
 export interface AmirExport { files: AmirFile[]; stale: { name: string; amount: number }[] }
 
@@ -106,7 +107,6 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
     fetchAll<{ customer_id: string | null; amount: number }>(sb, 'customer_ledger_payments', tenantId),
   ])
   const today = todayISO()
-  const stamp = today.split('-').reverse().join('-')
   const supById = new Map(suppliers.map(s => [s.id, s]))
   const custById = new Map(customers.map(c => [c.id, c]))
 
@@ -152,13 +152,13 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
   const invRows = (l: InvoiceLine[]) => l.map(x => [x.due, x.date, x.ref, x.name, x.amount])
 
   const files = [
-    { name: `תשלומים צפויים לספקים ${stamp}.xlsx`, rows: expected.length,
+    { name: `תשלומים צפויים לספקים.xlsx`, rows: expected.length,
       buffer: await workbook('תשלומים צפויים', invHeaders, expected.map(x => [toDate(x.date), toDate(today), x.ref, x.name, x.amount]), [22, 16, 24, 30, 14], [1, 2], 5) },
-    { name: `שיקים והעברות ${stamp}.xlsx`, rows: bankPays.length,
+    { name: `שיקים והעברות.xlsx`, rows: bankPays.length,
       buffer: await workbook('שיקים והעברות', ['סוג תנועה', 'מספר שיק', 'תאריך פירעון', 'סכום', 'ספק'],
         bankPays.map(p => [METHOD_HE[p.payment_method] ?? p.payment_method, p.payment_method === 'check' ? (p.check_number ?? '') : '', toDate(p.due_date), Number(p.amount), supName(p)]),
         [16, 12, 14, 14, 30], [3], 4) },
-    { name: `תקבולים - חשבוניות לקוחות פתוחות ${stamp}.xlsx`, rows: custLines.length,
+    { name: `תקבולים - חשבוניות לקוחות פתוחות.xlsx`, rows: custLines.length,
       buffer: await workbook('תקבולים', invHeaders, invRows(custLines), [22, 16, 16, 30, 14], [1, 2], 5) },
   ]
   return { files, stale }
