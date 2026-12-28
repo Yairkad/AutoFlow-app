@@ -3498,3 +3498,9 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:38 | Opened PR 110 (front referrals details); migration 125 must be run before merge | - | open | ~2k |
+
+## Session: 2026-12-28 07:59
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:10 | Reviewed Amir export status: what is exported, what is not, 4 gaps found; no code changed | lib/reports/amirExport.ts | awaiting user answer | ~45k |
