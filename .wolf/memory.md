@@ -3523,3 +3523,4 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 11:05 | Amir export: fixed file names without date | amirExport.ts, AmirExportPanel.tsx | tests ok | ~4k |
+| 11:15 | PR 111 merged before the file-name fix; branch restarted from main. Traced opening balance: print-only by the 2026-07 decision | - | asked user | ~10k |
