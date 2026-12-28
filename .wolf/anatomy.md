@@ -777,6 +777,7 @@
 ## lib/reports/
 
 - `amirExport.ts` — "שוטף + N": end of the invoice's month, plus N days. (~2544 tok)
+- `supplierSpread.ts` — Expected supplier payments for the Amir export: open debt per supplier, old debt left out, split to the 10th of each month. (~1300 tok)
 - `buildForecast.ts` — Exports ForecastEvent, ForecastResult, buildForecast (~1802 tok)
 - `buildUnifiedReport.ts` — Exports MonthlyReportRow, UnifiedReportResult, buildUnifiedReport (~1993 tok)
 
@@ -895,7 +896,7 @@
 - `scan.ps1` — WIA scan: feeder if paper else flatbed, multi-page JPEGs (~700 tok)
 
 ## Amir Tazrim export (2026-11-25)
-- `lib/reports/amirExport.ts` — buildAmirFiles: 4 xlsx (open supplier invoices, checks+transfers, cash+card, open customer invoices). Open amount = oldest-first coverage; due = end of invoice month + payment_terms_days (default 30). Payments filtered by created_at day (~1800 tok)
+- `lib/reports/amirExport.ts` — buildAmirFiles: 3 xlsx (expected supplier payments, checks+transfers, open customer invoices). Open amount = oldest-first coverage; due = end of invoice month + payment_terms_days (default 30). Payments filtered by created_at day (~1800 tok)
 - `lib/utils/saveToFolder.ts` — saveFiles/pickFolder: File System Access folder handle kept in IndexedDB; fallback downloads (~600 tok)
 - `components/reports/AmirExportPanel.tsx` — "ייצוא לאמיר תזרים" panel (date range, last export from tenants.settings.amir_last_export), shown in CashFlowForecastTab (~1100 tok)
 - `supabase/migrations/120_payment_terms.sql` — suppliers/customers.payment_terms_days int default 30

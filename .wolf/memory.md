@@ -3498,3 +3498,22 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:38 | Opened PR 110 (front referrals details); migration 125 must be run before merge | - | open | ~2k |
+
+## Session: 2026-12-28 07:59
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:10 | Reviewed Amir export status: what is exported, what is not, 4 gaps found; no code changed | lib/reports/amirExport.ts | awaiting user answer | ~45k |
+
+## Session: 2026-12-28 08:09
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:15 | Amir export: proposed per-supplier spread over N months on the 10th; awaiting confirmation | .wolf/cerebrum.md | no code changed | ~5k |
+| 08:45 | Amir export: supplier debt spread on the 10th by check size, old debt left out | supplierSpread.ts, amirExport.ts, AmirExportPanel.tsx, SupplierDetailsTab.tsx | tsc, eslint, logic + panel tests ok | ~45k |
+
+## Session: 2026-12-28 10:58
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 10:59 | Opened PR 111 (Amir export supplier spread); no migration | - | open | ~2k |
