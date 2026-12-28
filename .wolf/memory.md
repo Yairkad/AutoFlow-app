@@ -3504,3 +3504,9 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:10 | Reviewed Amir export status: what is exported, what is not, 4 gaps found; no code changed | lib/reports/amirExport.ts | awaiting user answer | ~45k |
+
+## Session: 2026-12-28 08:09
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:15 | Amir export: proposed per-supplier spread over N months on the 10th; awaiting confirmation | .wolf/cerebrum.md | no code changed | ~5k |
