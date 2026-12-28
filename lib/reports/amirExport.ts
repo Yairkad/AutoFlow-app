@@ -1,16 +1,17 @@
 import { SupabaseClient } from '@supabase/supabase-js'
 import ExcelJS from 'exceljs'
-import { supplierEvents, invoiceCoverage } from '@/lib/debts/supplierLedger'
+import { openSupplierDebt, spreadDebt, type SpreadOptions } from '@/lib/reports/supplierSpread'
 
 // "ייצוא לאמיר תזרים" — three separate workbooks in the columns Amir Tazrim asked for:
-//   1. open supplier invoices  2. checks + bank transfers (what the bank will show)
+//   1. expected supplier payments (one row per supplier per pay date, see supplierSpread.ts)  2. checks + bank transfers (what the bank will show)
 //   3. open customer invoices (תקבולים). Cash / card are not exported (not in the bank).
 // Invoices are a running account (lib/debts/ledger.ts) — no per-invoice paid status — so an
-// invoice's open amount is derived: payments + credits cover the oldest invoices first.
+// customer invoice's open amount is derived: payments + credits cover the oldest invoices first.
 // Checks / transfers are filtered by due date: from today onward by default, or from an
-// explicit earlier date. Open invoices are always the full current state.
+// explicit earlier date. The other two files are always the current state.
 
 export interface AmirFile { name: string; buffer: ArrayBuffer; rows: number }
+export interface AmirExport { files: AmirFile[]; stale: { name: string; amount: number }[] }
 
 const PAGE = 1000
 async function fetchAll<T>(sb: SupabaseClient, table: string, tenantId: string, cols = '*'): Promise<T[]> {
@@ -94,7 +95,7 @@ async function workbook(title: string, headers: string[], rows: (string | number
 const METHOD_HE: Record<string, string> = { check: 'שיק', transfer: 'העברה בנקאית', bank_transfer: 'העברה בנקאית' }
 
 /** Checks / transfers due from `fromIso` (default today) up to `toIso` (optional), inclusive. */
-export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromIso: string | null, toIso: string | null): Promise<AmirFile[]> {
+export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromIso: string | null, toIso: string | null, spread: SpreadOptions): Promise<AmirExport> {
   const [suppliers, customers, sDebts, allocs, sched, cDebts, cPays] = await Promise.all([
     fetchAll<Party>(sb, 'suppliers', tenantId),
     fetchAll<Party>(sb, 'customers', tenantId),
@@ -109,18 +110,28 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
   const supById = new Map(suppliers.map(s => [s.id, s]))
   const custById = new Map(customers.map(c => [c.id, c]))
 
-  // 1. Open supplier invoices — per supplier, exactly like the suppliers screen's ledger
-  const supCoverage = new Map<string, number>()
-  const supIds = new Set(sDebts.map(d => d.supplier_id ?? null))
-  for (const sid of supIds) {
-    const debts = sDebts.filter(d => (d.supplier_id ?? null) === sid)
-    const ledgerDebts = debts.map(d => ({ ...d, is_closed: !!d.is_closed, direction: d.direction ?? undefined }))
-    const ev = supplierEvents(ledgerDebts, allocs, sid ? sched.filter(p => p.supplier_id === sid) : [], today)
-    invoiceCoverage(ledgerDebts, ev).forEach((v, k) => supCoverage.set(k, v))
+  // 1. Expected supplier payments — the same balance as the suppliers screen, minus registered
+  // future checks / transfers, spread over the coming months. Debts with no supplier: by description.
+  const stale: AmirExport['stale'] = []
+  const expected: { date: string; ref: string; name: string; amount: number }[] = []
+  const groups = new Map<string, DebtRow[]>()
+  for (const d of sDebts) {
+    const key = d.supplier_id ?? `free:${d.description ?? ''}`
+    groups.set(key, [...(groups.get(key) ?? []), d])
   }
-  const supLines = openLines(sDebts, supCoverage, d => (d.supplier_id ? supById.get(d.supplier_id) : undefined))
+  for (const debts of groups.values()) {
+    const sid = debts[0].supplier_id ?? null
+    const name = (sid ? supById.get(sid)?.name : null) ?? debts[0].description ?? ''
+    const open = openSupplierDebt(debts.map(d => ({ ...d, is_closed: !!d.is_closed })), allocs,
+      sid ? sched.filter(p => p.supplier_id === sid) : [], today, spread.staleMonths)
+    if (open.stale > 0) stale.push({ name, amount: open.stale })
+    const parts = spreadDebt(open.due, today, spread)
+    parts.forEach((p, i) => expected.push({ ...p, name, ref: `תשלום צפוי ${i + 1} מתוך ${parts.length}` }))
+  }
+  expected.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'he'))
+  stale.sort((a, b) => b.amount - a.amount)
 
-  // 4. Open customer invoices
+  // 3. Open customer invoices
   const custCoverage = new Map<string, number>()
   const custIds = new Set(cDebts.map(d => d.customer_id ?? null))
   for (const cid of custIds) {
@@ -140,9 +151,9 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
   const invHeaders = ['תאריך ערך צפוי לתשלום', 'תאריך אסמכתא', 'אסמכתא', 'פרטים', 'סכום']
   const invRows = (l: InvoiceLine[]) => l.map(x => [x.due, x.date, x.ref, x.name, x.amount])
 
-  return [
-    { name: `חשבוניות ספקים פתוחות ${stamp}.xlsx`, rows: supLines.length,
-      buffer: await workbook('חשבוניות ספקים', invHeaders, invRows(supLines), [22, 16, 16, 30, 14], [1, 2], 5) },
+  const files = [
+    { name: `תשלומים צפויים לספקים ${stamp}.xlsx`, rows: expected.length,
+      buffer: await workbook('תשלומים צפויים', invHeaders, expected.map(x => [toDate(x.date), toDate(today), x.ref, x.name, x.amount]), [22, 16, 24, 30, 14], [1, 2], 5) },
     { name: `שיקים והעברות ${stamp}.xlsx`, rows: bankPays.length,
       buffer: await workbook('שיקים והעברות', ['סוג תנועה', 'מספר שיק', 'תאריך פירעון', 'סכום', 'ספק'],
         bankPays.map(p => [METHOD_HE[p.payment_method] ?? p.payment_method, p.payment_method === 'check' ? (p.check_number ?? '') : '', toDate(p.due_date), Number(p.amount), supName(p)]),
@@ -150,4 +161,5 @@ export async function buildAmirFiles(sb: SupabaseClient, tenantId: string, fromI
     { name: `תקבולים - חשבוניות לקוחות פתוחות ${stamp}.xlsx`, rows: custLines.length,
       buffer: await workbook('תקבולים', invHeaders, invRows(custLines), [22, 16, 16, 30, 14], [1, 2], 5) },
   ]
+  return { files, stale }
 }

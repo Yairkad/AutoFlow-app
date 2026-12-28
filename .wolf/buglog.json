@@ -2063,5 +2063,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-23T12:55:00Z"
+  },
+  {
+    "id": "bug-113",
+    "timestamp": "2026-12-28T08:40:00Z",
+    "error_message": "ייצוא לאמיר: כל החוב לספק יצא כאילו נפרע בתאריך אחד, שורה לכל חשבונית; העברה עתידית נספרה פעמיים",
+    "file": "lib/reports/amirExport.ts",
+    "root_cause": "Each open invoice was exported on its own month-end + terms date, and registered future transfers did not reduce open invoices",
+    "fix": "lib/reports/supplierSpread.ts: one row per supplier per 10th, debt minus registered future payments split by target check size; old uncovered debt left out and listed in the panel",
+    "tags": [
+      "amir-export",
+      "suppliers",
+      "cash-flow"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-28T08:40:00Z"
   }
 ]

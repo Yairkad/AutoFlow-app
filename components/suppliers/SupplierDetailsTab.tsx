@@ -608,7 +608,7 @@ export default function SupplierDetailsTab({
                 <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 600 }}>
                   תנאי תשלום (שוטף + ימים)
                   <input type="number" min={0} step={1} inputMode="numeric" value={fTerms} onChange={e => setFTerms(e.target.value)} placeholder="30" className="form-input" />
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>תאריך התשלום הצפוי של חשבונית = סוף חודש החשבונית + מספר הימים (לייצוא לאמיר תזרים)</span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>למידע בלבד. הייצוא לאמיר תזרים מחשב לספקים תשלומים צפויים ב־10 לכל חודש</span>
                 </label>
               )}
               {hasBrands && (
