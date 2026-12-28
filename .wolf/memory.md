@@ -3517,3 +3517,11 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 10:59 | Opened PR 111 (Amir export supplier spread); no migration | - | open | ~2k |
+
+## Session: 2026-12-28 11:24
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 11:05 | Amir export: fixed file names without date | amirExport.ts, AmirExportPanel.tsx | tests ok | ~4k |
+| 11:15 | PR 111 merged before the file-name fix; branch restarted from main. Traced opening balance: print-only by the 2026-07 decision | - | asked user | ~10k |
+| 11:25 | User keeps opening balance print-only (recorded the advance as a payment) | cerebrum.md | no code change | ~1k |
