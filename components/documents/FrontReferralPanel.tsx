@@ -36,6 +36,7 @@ export default function FrontReferralPanel() {
   const { showToast } = useToast()
   const { confirm } = useConfirm()
   const tenantId = profile?.tenantId
+  const wazeUrl  = profile?.tenant?.public_info?.waze_url   // settings; the form has its own fallback
   const canTrack = !!profile && (profile.isAdmin || profile.allowedModules.includes(YARD_TRACKING_KEY))
 
   const [counter, setCounter] = useState<FrontCounter | null>(null)
@@ -93,7 +94,7 @@ export default function FrontReferralPanel() {
         await load()
         return
       }
-      printHtml(frontReferralHtml(a, c, stack, { ...partner, logo: shortUrl(partner.logo) }))
+      printHtml(frontReferralHtml(a, c, stack, { ...partner, logo: shortUrl(partner.logo) }, wazeUrl))
       apply(saved)
     } catch {
       showToast('שגיאה בשמירת המספור — לא הודפס כלום', 'error')
@@ -122,7 +123,7 @@ export default function FrontReferralPanel() {
   )
 
   const [first] = error ? [] : sheetPairs(a, c, stack)
-  const preview = first && partner && frontReferralHtml(first[1], first[0] === null ? 1 : 2, false, partner)
+  const preview = first && partner && frontReferralHtml(first[1], first[0] === null ? 1 : 2, false, partner, wazeUrl)
     .replace(`№ ${formNo(first[1] + 1)}`, first[0] === null ? '' : `№ ${formNo(first[0])}`)
 
   return (

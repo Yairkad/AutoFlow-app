@@ -461,3 +461,4 @@
 - [2026-12-29] 'מעקב רחבה' is back in the admin's desktop sidebar (was mobile-only since 2026-11-03 because of the yard drawer): it now also holds פרונטים בהטבה, which the drawer doesn't.
 - [2026-12-29] Do-Not-Repeat: two filters of the same kind on one screen (one per card) read as 'the filter doesn't work'. One filter per screen; a report with its own filters goes in a window. A button named after a report must open the report, not link to a page that contains it.
 - [2026-12-29] Partner logos on the front form are printed black & white (user request).
+- [2026-12-29] Front referral form: the foot has a Waze barcode + 'חפשו בוויז: אוטו ליין בית שמש'. Link = tenants.public_info.waze_url, else a Waze search. The A5 page is full (about 4mm of slack) — adding a line means tightening another; check .pg scrollHeight and the PDF page count. The barcode is one <symbol>, reused with <use>.
