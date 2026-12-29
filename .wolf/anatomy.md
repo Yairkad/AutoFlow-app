@@ -545,7 +545,8 @@
 ## components/documents/
 
 - `DriveFilesPanel.tsx` — DriveFilesPanel (~3374 tok)
-- `FrontReferralPanel.tsx` — Documents ?tab=front: numbered front-alignment referral forms (אוטו ליין × בן גל), quantity + auto-continuing number, preview, print (~2000 tok)
+- `FrontPartnerModal.tsx` — add / edit / remove a referring garage (name, logo, prices on the form) (~1500 tok)
+- `FrontReferralPanel.tsx` — Documents ?tab=front: numbered front-alignment referral forms (אוטו ליין × chosen referring garage), quantity + auto-continuing number, preview, print (~2000 tok)
 - `FreeDocEditor.tsx` — Opens a print window with the page laid out exactly as in the editor (~3613 tok)
 - `LabelsPanel.tsx` — Documents tab 'מדבקות': car key-tag / wide label (plate, make-model-year, cars.car_code = קוד קודן) and product price label (name, price, barcode); search cars/products, real-size preview, copies; prints via QZ Tray to the chosen printer (localStorage labels.printer), fallback printHtml. Prefs (tag size, logo, price size) in localStorage labels.prefs (~6400 tok)
 - `PowerOfAttorneyPanel.tsx` — Documents tab 'ייפוי כוח': official MoT PDF (pdfjs → PNG) as background, transparent fields on top; calibration mode (drag / arrows, per-field x,y,w,h,fs + printer offset mm) saved in poa_form_settings.layout; quick-fill lists for proxies + owners; print only (~5500 tok)
@@ -676,7 +677,8 @@
 - `StockSummaryCards.tsx` — Office: tire stock value + how up to date the stock data is. (~874 tok)
 - `FrontEditSheet.tsx` — admin only: fix plate / form number, scan the paper form (Drive: פרונט בן גל/<year>/<month>) (~1100 tok)
 - `FrontMonthReport.tsx` — office only: monthly done / not-done summary of בן גל forms + print (~1300 tok)
-- `FrontReferralsPanel.tsx` — 'פרונט לבן גל' (yard /yard/front + office tracking tab): plate + form no → done / not done, list, search (~2300 tok)
+- `PartnerSelect.tsx` — referring-garage dropdown styled like the hub text fields (entry form, filters, edit sheet) (~450 tok)
+- `FrontReferralsPanel.tsx` — 'פרונטים בהטבה' (yard /yard/front + office tracking tab): plate + form no → done / not done, list, search (~2300 tok)
 - `ui.tsx` — Page frame: dark top bar on the yard terminal, plain block on the office page. (~1642 tok)
 - `YardTrackingClient.tsx` — TABS (~794 tok)
 
@@ -907,3 +909,7 @@
 - `supabase/migrations/124_front_referrals.sql` — front_referrals table (~350 tok)
 - `lib/yard/frontVehicle.ts` — server: vehicle label from data.gov.il, 5s limit (~150 tok)
 - `supabase/migrations/125_front_referrals_details.sql` — front_referrals: vehicle, invoiced, scan_file_id, scan_url (~150 tok)
+- `lib/forms/frontPartners.ts` — FrontPartner type, logoDataUrl (resize logo to PNG data URL) (~350 tok)
+- `lib/yard/frontPartner.ts` — server: isPartner tenant check (~120 tok)
+- `app/api/yard/front/partners/route.ts` — garage names for the yard / office (~200 tok)
+- `supabase/migrations/126_front_partners.sql` — front_partners + front_referrals.partner_id, seeds בן גל (~600 tok)

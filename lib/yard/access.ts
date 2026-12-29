@@ -15,7 +15,7 @@ export const YARD_SECTIONS: YardSection[] = [
   { key: 'yard_count',    href: '/yard/count',       icon: '🔢', label: 'ספירת מלאי' },
   { key: 'yard_loans',    href: '/yard/loans',       icon: '🔁', label: 'השאלות' },
   { key: 'yard_requests', href: '/yard/requests',    icon: '⏳', label: 'לקוחות ממתינים' },
-  { key: 'yard_front',    href: '/yard/front',       icon: '🎯', label: 'פרונט לבן גל' },
+  { key: 'yard_front',    href: '/yard/front',       icon: '🎯', label: 'פרונטים בהטבה' },
   { key: 'yard_reports',  href: '/yard/reports',     icon: '📊', label: 'דוחות מהירים' },
 ]
 

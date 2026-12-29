@@ -1,6 +1,6 @@
 'use client'
 
-// פרונט לבן גל: type the plate + the number printed on the form, tap בוצע / לא בוצע.
+// פרונטים בהטבה: pick the referring garage, type the plate + the number printed on the form, tap בוצע / לא בוצע.
 // The yard only logs. Changing, deleting, scanning the form and marking the invoice: admin, office page.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -10,13 +10,14 @@ import { SkeletonList } from '@/components/ui/Skeleton'
 import { useLiveRefresh } from '@/lib/hooks/useLiveRefresh'
 import { formNo } from '@/lib/forms/frontReferral'
 import { useProfile } from '@/lib/contexts/ProfileContext'
-import { parseFrontReferral, vehicleLabel, type FrontReferral, type FrontStatus } from '@/lib/yard/front'
+import { parseFrontReferral, vehicleLabel, type FrontReferral, type FrontStatus, type PartnerName } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
 import FrontMonthReport from './FrontMonthReport'
+import PartnerSelect from './PartnerSelect'
 import FrontEditSheet from './FrontEditSheet'
 import { Chips, Empty, Field, HubFrame, IconBtn, api, fmtDate, inputCls, inputStyle, type HubVariant } from './ui'
 
-const big: React.CSSProperties = { ...inputStyle, fontSize: 20, fontWeight: 700, direction: 'ltr', textAlign: 'center' }
+const big: React.CSSProperties = { ...inputStyle, height: 54, fontSize: 20, fontWeight: 700, direction: 'ltr', textAlign: 'center' }
 const STATUS: Record<FrontStatus, string> = { done: '✓ בוצע', not_done: '✗ לא בוצע' }
 const pill = (s: FrontStatus): React.CSSProperties => ({
   padding: '8px 12px', fontSize: 14, whiteSpace: 'nowrap',
@@ -34,6 +35,12 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
   const [saving, setSaving] = useState(false)
   const [view, setView]     = useState<'all' | FrontStatus | 'to_invoice'>('all')
   const [search, setSearch] = useState('')
+  const [partners, setPartners]   = useState<PartnerName[]>([])
+  const [partnerId, setPartnerId] = useState('')
+  const [garage, setGarage]       = useState('')          // office filter, '' = all
+  const active  = partners.filter(p => p.is_active)
+  const partner = active.find(p => p.id === partnerId) ?? (active.length === 1 ? active[0] : null)
+  const nameOf  = (id?: string | null) => partners.find(p => p.id === id)?.name
   const plateRef = useRef<HTMLInputElement>(null)
   const { profile } = useProfile()   // null on the yard terminal
   const canEdit = variant === 'office' && !!profile?.isAdmin
@@ -55,7 +62,12 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
     : found.label ? `🚗 ${found.label}` : 'הרכב לא נמצא במשרד התחבורה. אפשר לרשום בכל זאת'
 
   const load = useCallback(async () => {
-    try { setRows(await api<FrontReferral[]>('/api/yard/front')); setFailed(false) }
+    try {
+      const [list, garages] = await Promise.all([
+        api<FrontReferral[]>('/api/yard/front'), api<PartnerName[]>('/api/yard/front/partners'),
+      ])
+      setRows(list); setPartners(garages); setFailed(false)
+    }
     catch { setFailed(true) }
   }, [])
   useEffect(() => { const id = setTimeout(load, 0); return () => clearTimeout(id) }, [load])
@@ -64,11 +76,12 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
   async function save(status: FrontStatus) {
     const row = parseFrontReferral({ plate, form_no: no, status })
     if (typeof row === 'string') { showToast(row, 'error'); return }
+    if (!partner) { showToast('יש לבחור מוסך מפנה', 'error'); return }
     setSaving(true)
     try {
-      const saved = await api<FrontReferral>('/api/yard/front', 'POST', row)
+      const saved = await api<FrontReferral>('/api/yard/front', 'POST', { ...row, partner_id: partner.id })
       setRows(r => [saved, ...(r ?? [])])
-      setPlate(''); setNo('')
+      setPlate(''); setNo(''); setPartnerId('')   // the garage is picked anew for every form
       showToast(`טופס ${formNo(saved.form_no)} נרשם: ${status === 'done' ? 'בוצע' : 'לא בוצע'}`, 'success')
       plateRef.current?.focus()
     } catch (e) { showToast((e as Error).message, 'error') }
@@ -91,25 +104,31 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
     } catch (e) { showToast((e as Error).message, 'error') }
   }
 
-  const all = rows ?? []
+  const all = (rows ?? []).filter(r => !garage || r.partner_id === garage)
   const n = (s: FrontStatus) => all.filter(r => r.status === s).length
   const toInvoice = (r: FrontReferral) => r.status === 'done' && !r.invoiced
   const q = search.replace(/\D/g, '')
   const shown = all.filter(r => (view === 'all' || (view === 'to_invoice' ? toInvoice(r) : r.status === view)) &&
     (!q || r.plate.includes(q) || formNo(r.form_no).includes(q)))
-  const ready = plate !== '' && no !== '' && !saving
+  const ready = !!partner && plate !== '' && no !== '' && !saving
 
   return (
-    <HubFrame variant={variant} title="פרונט לבן גל" subtitle="רישום טפסי ההפניה שהגיעו">
+    <HubFrame variant={variant} title="פרונטים בהטבה" subtitle="רישום טפסי ההפניה שהגיעו">
       <div className="bg-white border border-slate-200 rounded-2xl flex flex-col gap-3" style={{ padding: 14 }}>
         <div className="flex gap-3 flex-wrap">
-          <div style={{ flex: '1 1 150px' }}>
+          <div style={{ flex: '1.4 1 240px' }}>
+            <Field label="מוסך מפנה">
+              <PartnerSelect partners={active} value={partner?.id ?? ''} onChange={setPartnerId} disabled={!active.length}
+                empty={rows && !active.length ? 'אין מוסכים ברשימה' : 'בחירת מוסך'} style={{ fontSize: 18, fontWeight: 700, height: 54 }} />
+            </Field>
+          </div>
+          <div style={{ flex: '1 1 130px' }}>
             <Field label="מספר רכב">
               <input ref={plateRef} inputMode="numeric" autoComplete="off" maxLength={10} className={inputCls} style={big}
                 value={formatPlate(plate)} onChange={e => setPlate(e.target.value.replace(/\D/g, '').slice(0, 8))} />
             </Field>
           </div>
-          <div style={{ flex: '1 1 150px' }}>
+          <div style={{ flex: '1 1 130px' }}>
             <Field label="מספר טופס (№)">
               <input inputMode="numeric" autoComplete="off" className={inputCls} style={big}
                 value={no} onChange={e => setNo(e.target.value.replace(/\D/g, '').slice(0, 4))} />
@@ -125,7 +144,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
         </div>
       </div>
 
-      {variant === 'office' && <FrontMonthReport rows={rows} />}
+      {variant === 'office' && <FrontMonthReport rows={rows} partners={partners} />}
 
       <div className="flex gap-3 flex-wrap items-center">
         {/* four filters don't fit a phone: scroll sideways */}
@@ -137,8 +156,12 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
           ...(canEdit ? [{ value: 'to_invoice' as const, label: 'בלי חשבונית', count: all.filter(toInvoice).length }] : []),
         ]} />
         </div></div>
-        <input type="search" inputMode="numeric" aria-label="חיפוש לפי רכב או מספר טופס" placeholder="חיפוש רכב או מספר טופס"
-          className={inputCls} style={{ ...inputStyle, flex: '1 1 180px', width: 'auto', maxWidth: 320 }} value={search} onChange={e => setSearch(e.target.value)} />
+        {variant === 'office' && partners.length > 1 && (
+          <PartnerSelect partners={partners} value={garage} onChange={setGarage} empty="כל המוסכים" label="סינון הרשימה לפי מוסך"
+            style={{ flex: '1 1 140px', width: 'auto', minWidth: 0 }} />
+        )}
+        <input type="search" inputMode="numeric" aria-label="חיפוש לפי רכב או מספר טופס" placeholder="חיפוש רכב / טופס"
+          className={inputCls} style={{ ...inputStyle, flex: '1 1 150px', width: 'auto', minWidth: 0 }} value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {failed && !rows ? <Empty icon="⚠️" text="הרשימה לא נטענה" action={<button type="button" className="doc-back" onClick={load}>נסה שוב</button>} />
@@ -153,7 +176,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
                   <div dir="ltr" style={{ fontWeight: 700, fontSize: 16, textAlign: 'right' }}>{formatPlate(r.plate)}</div>
                   {r.vehicle && <div style={{ fontSize: 13.5 }}>{r.vehicle}</div>}
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    {[fmtDate(r.created_at), r.updated_by_name ?? r.created_by_name].filter(Boolean).join(' · ')}
+                    {[nameOf(r.partner_id), fmtDate(r.created_at), r.updated_by_name ?? r.created_by_name].filter(Boolean).join(' · ')}
                   </div>
                 </div>
                 {canEdit && (
@@ -175,7 +198,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
             ))}
           </div>
         )}
-      {editing && profile && <FrontEditSheet row={editing} tenantId={profile.tenantId} onSaved={replace} onClose={() => setEditing(null)} />}
+      {editing && profile && <FrontEditSheet row={editing} partners={partners} tenantId={profile.tenantId} onSaved={replace} onClose={() => setEditing(null)} />}
     </HubFrame>
   )
 }

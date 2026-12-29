@@ -1,8 +1,9 @@
-// הפניה לכיוון פרונט (אוטו ליין × בן גל): two numbered A5 forms per A4-landscape sheet.
+// הפניה לכיוון פרונט (אוטו ליין × a referring garage): two numbered A5 forms per A4-landscape sheet.
 // The design is the business's own file — it carries both logos, so no letterhead is added.
 // Numbers are never handed out twice: the last one lives in a single `documents` row per tenant.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { FrontPartner } from './frontPartners'
 
 export const MAX_NUMBER = 9999
 export const MAX_BATCH = 500
@@ -33,17 +34,23 @@ h1{font-size:25pt;font-weight:800;line-height:1.1;color:#000;margin-top:7mm}
 body{width:297mm;height:210mm;display:flex;direction:ltr}.pg{direction:rtl}.pg+.pg{border-left:.2mm dashed #999}
 .price{background:#fff;color:#000;border:.7mm solid #000}.price b{color:#000}.p{background:#fff}.foot{border-top-color:#000}
 .sheet{width:297mm;height:210mm;display:flex;break-after:page}.sheet:last-child{break-after:auto}body{display:block;height:auto}.hd{display:flex;justify-content:space-between;align-items:flex-start}.no{direction:ltr;margin-top:8mm;font-size:17pt;font-weight:700}
-.pg{flex:none}.pg.empty{border:0}`
+.pg{flex:none}.pg.empty{border:0}.pname{max-width:58mm;font-size:18pt;font-weight:800;line-height:1.1}`
 
-const formHtml = (no: string) => `<div class="pg">
-<div class="logos"><img src="/forms/front-autoline.png" alt="אוטו ליין" style="width:47mm"><img src="/forms/front-bengal.png" alt="בן גל" style="height:21mm"></div>
-<div class="hd"><h1>הפניה לכיוון פרונט</h1><div class="no">№ ${no}</div></div><div class="sub">מחיר מיוחד ללקוחות בן גל</div>
-<div class="price"><span class="t">כיוון פרונט באוטו ליין</span><span class="n"><s>350 ₪</s><b>250 ₪</b></span></div>
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+export type FormPartner = Pick<FrontPartner, 'name' | 'logo' | 'price_regular' | 'price_deal'>
+
+const formHtml = (no: string, p: FormPartner, name = esc(p.name)) => `<div class="pg">
+<div class="logos"><img src="/forms/front-autoline.png" alt="אוטו ליין" style="width:47mm">${p.logo
+  ? `<img src="${esc(p.logo)}" alt="${name}" style="height:21mm;max-width:58mm;object-fit:contain;object-position:left">`
+  : `<b class="pname">${name}</b>`}</div>
+<div class="hd"><h1>הפניה לכיוון פרונט</h1><div class="no">№ ${no}</div></div><div class="sub">מחיר מיוחד ללקוחות ${name}</div>
+<div class="price"><span class="t">כיוון פרונט באוטו ליין</span><span class="n">${Number(p.price_regular) > Number(p.price_deal) ? `<s>${Number(p.price_regular)} ₪</s>` : ''}<b>${Number(p.price_deal)} ₪</b></span></div>
 <div class="plate">מס׳ רכב<div class="p"><u>IL</u><span><em></em><em class="d">-</em><em></em><em class="d">-</em><em></em></span></div></div>
 <div class="row"><div class="f">שם הלקוח<i></i></div><div class="f">טלפון<i></i></div></div>
 <div class="row"><div class="f">סוג רכב<i></i></div><div class="f">תאריך<i></i></div></div>
-<div class="sign"><h2>אישור בן גל</h2><div class="in"><div class="l"><div class="f">שם הנציג<i></i></div><div class="f">חתימה<i></i></div></div><div class="stamp">חותמת</div></div></div>
-<div class="note">ההנחה תינתן בהצגת טופס זה עם חתימה וחותמת של בן גל.</div>
+<div class="sign"><h2>אישור ${name}</h2><div class="in"><div class="l"><div class="f">שם הנציג<i></i></div><div class="f">חתימה<i></i></div></div><div class="stamp">חותמת</div></div></div>
+<div class="note">ההנחה תינתן בהצגת טופס זה עם חתימה וחותמת של ${name}.</div>
 <div class="foot"><span>שד׳ יגאל אלון 34, בית שמש</span><span>טלפון / וואטסאפ: <bdi dir="ltr">02-5797754</bdi></span></div>
 </div>`
 
@@ -58,16 +65,17 @@ export function sheetPairs(from: number, count: number, stack: boolean): [number
   })
 }
 
-export function frontReferralHtml(from: number, count: number, stack: boolean) {
+/** partner.logo is repeated on every form — for a big batch pass a short URL, not a data URL. */
+export function frontReferralHtml(from: number, count: number, stack: boolean, partner: FormPartner) {
   const sheets = sheetPairs(from, count, stack).map(([l, r]) =>
-    `<div class="sheet">${l === null ? '<div class="pg empty"></div>' : formHtml(formNo(l))}${formHtml(formNo(r))}</div>`).join('')
+    `<div class="sheet">${l === null ? '<div class="pg empty"></div>' : formHtml(formNo(l), partner)}${formHtml(formNo(r), partner)}</div>`).join('')
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>הפניה לכיוון פרונט</title><style>${CSS}</style></head><body>${sheets}</body></html>`
 }
 
 // ── Running number ────────────────────────────────────────────────────────────
 
 const TYPE = 'front_referral_counter'
-export interface FrontCounter { last: number; from: number; at: string }
+export interface FrontCounter { last: number; from: number; at: string; partner?: string }
 
 export async function loadCounter(sb: SupabaseClient, tenantId: string): Promise<FrontCounter | null> {
   const { data, error } = await sb.from('documents').select('content')
@@ -78,10 +86,10 @@ export async function loadCounter(sb: SupabaseClient, tenantId: string): Promise
 
 /** Claims from…from+count-1 before printing. Returns null when the numbers were already taken
  *  (e.g. another computer printed meanwhile); throws on a database error. */
-export async function reserveNumbers(sb: SupabaseClient, tenantId: string, from: number, count: number): Promise<FrontCounter | null> {
+export async function reserveNumbers(sb: SupabaseClient, tenantId: string, from: number, count: number, partner: string): Promise<FrontCounter | null> {
   const cur = await loadCounter(sb, tenantId)
   if (cur && from <= cur.last) return null
-  const next: FrontCounter = { last: from + count - 1, from, at: new Date().toISOString() }
+  const next: FrontCounter = { last: from + count - 1, from, at: new Date().toISOString(), partner }
   if (!cur) {
     // Row id = tenant id, so two computers racing on the first print can't both create it
     const { error } = await sb.from('documents')

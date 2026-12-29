@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireYard } from '@/lib/auth/yard-token'
 import { createServiceClient } from '@/lib/supabase/service'
 import { formatPlate } from '@/lib/yard/types'
+import { isPartner } from '@/lib/yard/frontPartner'
 import { frontVehicle } from '@/lib/yard/frontVehicle'
 import { frontMonth, parseFrontReferral, type FrontReferral } from '@/lib/yard/front'
 
-// GET /api/yard/front — בן גל front-alignment forms that came in, newest first
+// GET /api/yard/front — front-alignment referral forms that came in, newest first
 // GET /api/yard/front?month=YYYY-MM — every form marked in that month, by form number
 export async function GET(req: NextRequest) {
   const auth = await requireYard('yard_front')
@@ -35,16 +36,18 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(data)
 }
 
-// POST /api/yard/front {form_no, plate, status}
+// POST /api/yard/front {form_no, plate, status, partner_id}
 export async function POST(req: NextRequest) {
   const auth = await requireYard('yard_front')
   if ('error' in auth) return auth.error
-  const row = parseFrontReferral(await req.json())
+  const body = await req.json()
+  const row = parseFrontReferral(body)
   if (typeof row === 'string') return NextResponse.json({ error: row }, { status: 400 })
 
   const sb = createServiceClient()
+  if (!(await isPartner(sb, auth.user.tenantId, body.partner_id))) return NextResponse.json({ error: 'יש לבחור מוסך מפנה' }, { status: 400 })
   const { data, error } = await sb.from('front_referrals').insert({
-    ...row, tenant_id: auth.user.tenantId, created_by_name: auth.user.name,
+    ...row, partner_id: body.partner_id, tenant_id: auth.user.tenantId, created_by_name: auth.user.name,
   }).select().single()
   if (error?.code === '23505') {
     const { data: old } = await sb.from('front_referrals').select('plate, created_at')
