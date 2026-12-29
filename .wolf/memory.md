@@ -3530,3 +3530,14 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 06:20 | Front referrals: several referring garages (name / logo / price), picker in the yard, per-garage monthly summary (migration 126) | front_partners, FrontPartnerModal, FrontReferral*Panel | browser-tested on a mock DB; בן גל form pixel-identical | ~45k |
+
+## Session: 2026-12-29 06:31
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+
+## Session: 2026-12-29 06:43
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 06:50 | Garage picker redesigned: dropdown (PartnerSelect) in the yard, tracking filters and edit sheet | components/yard-hub | browser-tested | ~12k |

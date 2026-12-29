@@ -10,6 +10,7 @@ import { formNo } from '@/lib/forms/frontReferral'
 import { printHtml } from '@/lib/print/printHtml'
 import { frontMonth, type FrontReferral, type FrontStatus, type PartnerName } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
+import PartnerSelect from './PartnerSelect'
 import { api, fmtDate, inputCls, inputStyle } from './ui'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -20,9 +21,10 @@ const table = (title: string, rows: FrontReferral[], garage: ((r: FrontReferral)
   ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${formNo(r.form_no)}</td><td><bdi dir="ltr">${formatPlate(r.plate)}</bdi></td><td>${esc(r.vehicle ?? '')}</td>${garage ? `<td>${esc(garage(r))}</td>` : ''}<td>${fmtDate(r.updated_at)}</td><td>${r.invoiced ? '✓' : ''}</td></tr>`).join('')}
   </tbody></table>`
 
-/** rows: the panel's list — any change in it refetches the month. partnerId '' = all garages. */
-export default function FrontMonthReport({ rows: trigger, partners, partnerId }: { rows: FrontReferral[] | null; partners: PartnerName[]; partnerId: string }) {
+/** rows: the panel's list — any change in it refetches the month. */
+export default function FrontMonthReport({ rows: trigger, partners }: { rows: FrontReferral[] | null; partners: PartnerName[] }) {
   const { profile } = useProfile()
+  const [partnerId, setPartnerId] = useState('')   // '' = all garages
   const [month, setMonth] = useState(() => frontMonth(new Date().toISOString()))
   const [data, setData]   = useState<{ month: string; rows: FrontReferral[] | null } | null>(null)
 
@@ -69,6 +71,7 @@ export default function FrontMonthReport({ rows: trigger, partners, partnerId }:
     <div className="bg-white border border-slate-200 rounded-2xl flex items-center gap-3 flex-wrap" style={{ padding: 14 }}>
       <label htmlFor="fr-month" className="font-bold text-slate-600">סיכום חודשי</label>
       <input id="fr-month" type="month" className={inputCls} style={{ ...inputStyle, width: 180 }} value={month} onChange={e => setMonth(e.target.value)} />
+      {partners.length > 1 && <PartnerSelect partners={partners} value={partnerId} onChange={setPartnerId} empty="כל המוסכים" label="סיכום לפי מוסך" style={{ flex: '0 1 190px', width: 'auto' }} />}
       <span role="status" style={{ flex: 1, minWidth: 160, fontWeight: 600 }}>
         {!month ? 'יש לבחור חודש' : !cur ? 'טוען...' : !cur.rows ? 'הסיכום לא נטען' : `בוצעו ${done.length} · לא בוצעו ${notDone.length}`}
       </span>

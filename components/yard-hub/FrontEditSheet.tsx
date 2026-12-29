@@ -11,6 +11,7 @@ import { uploadToDrive } from '@/lib/expenses/receipts'
 import { formNo } from '@/lib/forms/frontReferral'
 import { frontMonth, parseFrontReferral, type FrontReferral, type PartnerName } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
+import PartnerSelect from './PartnerSelect'
 import { Field, Sheet, api, inputCls, inputStyle } from './ui'
 
 export default function FrontEditSheet({ row, partners, tenantId, onSaved, onClose }: {
@@ -57,10 +58,7 @@ export default function FrontEditSheet({ row, partners, tenantId, onSaved, onClo
   return (
     <Sheet title={`טופס ${formNo(row.form_no)}`} onClose={() => { if (!busy) onClose() }}>
       <Field label="מוסך מפנה">
-        <select className={inputCls} style={inputStyle} value={partnerId} onChange={e => setPartnerId(e.target.value)}>
-          {!partnerId && <option value="">בחירת מוסך...</option>}
-          {partners.filter(p => p.is_active || p.id === row.partner_id).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <PartnerSelect partners={partners.filter(p => p.is_active || p.id === row.partner_id)} value={partnerId} onChange={setPartnerId} empty="בחירת מוסך" />
       </Field>
       <Field label="מספר רכב">
         <input inputMode="numeric" className={inputCls} style={{ ...inputStyle, direction: 'ltr' }} value={formatPlate(plate)}

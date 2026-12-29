@@ -13,10 +13,11 @@ import { useProfile } from '@/lib/contexts/ProfileContext'
 import { parseFrontReferral, vehicleLabel, type FrontReferral, type FrontStatus, type PartnerName } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
 import FrontMonthReport from './FrontMonthReport'
+import PartnerSelect from './PartnerSelect'
 import FrontEditSheet from './FrontEditSheet'
 import { Chips, Empty, Field, HubFrame, IconBtn, api, fmtDate, inputCls, inputStyle, type HubVariant } from './ui'
 
-const big: React.CSSProperties = { ...inputStyle, fontSize: 20, fontWeight: 700, direction: 'ltr', textAlign: 'center' }
+const big: React.CSSProperties = { ...inputStyle, height: 54, fontSize: 20, fontWeight: 700, direction: 'ltr', textAlign: 'center' }
 const STATUS: Record<FrontStatus, string> = { done: '✓ בוצע', not_done: '✗ לא בוצע' }
 const pill = (s: FrontStatus): React.CSSProperties => ({
   padding: '8px 12px', fontSize: 14, whiteSpace: 'nowrap',
@@ -114,29 +115,20 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
   return (
     <HubFrame variant={variant} title="פרונטים בהטבה" subtitle="רישום טפסי ההפניה שהגיעו">
       <div className="bg-white border border-slate-200 rounded-2xl flex flex-col gap-3" style={{ padding: 14 }}>
-        <div role="group" aria-label="מוסך מפנה" className="flex flex-col gap-1">
-          <span className="text-sm font-bold text-slate-600">מוסך מפנה</span>
-          <div className="flex gap-2 flex-wrap">
-            {active.map(p => {
-              const on = partner?.id === p.id
-              return (
-                <button key={p.id} type="button" aria-pressed={on} onClick={() => setPartnerId(p.id)} className="rounded-xl font-bold"
-                  style={{ padding: '10px 16px', fontSize: 16, minHeight: 44, border: `2px solid ${on ? 'var(--primary)' : 'var(--border)'}`, background: on ? 'var(--primary)' : '#fff', color: on ? '#fff' : 'var(--text)' }}>
-                  {p.name}
-                </button>
-              )
-            })}
-            {rows && !active.length && <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>אין מוסכים ברשימה. מוסיפים אותם במשרד: טפסים, הפניה לכיוון פרונט</span>}
-          </div>
-        </div>
         <div className="flex gap-3 flex-wrap">
-          <div style={{ flex: '1 1 150px' }}>
+          <div style={{ flex: '1.4 1 240px' }}>
+            <Field label="מוסך מפנה">
+              <PartnerSelect partners={active} value={partner?.id ?? ''} onChange={setPartnerId} disabled={!active.length}
+                empty={rows && !active.length ? 'אין מוסכים ברשימה' : 'בחירת מוסך'} style={{ fontSize: 18, fontWeight: 700, height: 54 }} />
+            </Field>
+          </div>
+          <div style={{ flex: '1 1 130px' }}>
             <Field label="מספר רכב">
               <input ref={plateRef} inputMode="numeric" autoComplete="off" maxLength={10} className={inputCls} style={big}
                 value={formatPlate(plate)} onChange={e => setPlate(e.target.value.replace(/\D/g, '').slice(0, 8))} />
             </Field>
           </div>
-          <div style={{ flex: '1 1 150px' }}>
+          <div style={{ flex: '1 1 130px' }}>
             <Field label="מספר טופס (№)">
               <input inputMode="numeric" autoComplete="off" className={inputCls} style={big}
                 value={no} onChange={e => setNo(e.target.value.replace(/\D/g, '').slice(0, 4))} />
@@ -152,16 +144,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
         </div>
       </div>
 
-      {variant === 'office' && partners.length > 1 && (
-        <label className="flex items-center gap-3 flex-wrap font-bold text-slate-600">
-          הצגה לפי מוסך
-          <select className={inputCls} style={{ ...inputStyle, width: 220 }} value={garage} onChange={e => setGarage(e.target.value)}>
-            <option value="">כל המוסכים</option>
-            {partners.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
-      )}
-      {variant === 'office' && <FrontMonthReport rows={rows} partners={partners} partnerId={garage} />}
+      {variant === 'office' && <FrontMonthReport rows={rows} partners={partners} />}
 
       <div className="flex gap-3 flex-wrap items-center">
         {/* four filters don't fit a phone: scroll sideways */}
@@ -173,8 +156,12 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
           ...(canEdit ? [{ value: 'to_invoice' as const, label: 'בלי חשבונית', count: all.filter(toInvoice).length }] : []),
         ]} />
         </div></div>
-        <input type="search" inputMode="numeric" aria-label="חיפוש לפי רכב או מספר טופס" placeholder="חיפוש רכב או מספר טופס"
-          className={inputCls} style={{ ...inputStyle, flex: '1 1 180px', width: 'auto', maxWidth: 320 }} value={search} onChange={e => setSearch(e.target.value)} />
+        {variant === 'office' && partners.length > 1 && (
+          <PartnerSelect partners={partners} value={garage} onChange={setGarage} empty="כל המוסכים" label="סינון הרשימה לפי מוסך"
+            style={{ flex: '1 1 140px', width: 'auto', minWidth: 0 }} />
+        )}
+        <input type="search" inputMode="numeric" aria-label="חיפוש לפי רכב או מספר טופס" placeholder="חיפוש רכב / טופס"
+          className={inputCls} style={{ ...inputStyle, flex: '1 1 150px', width: 'auto', minWidth: 0 }} value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {failed && !rows ? <Empty icon="⚠️" text="הרשימה לא נטענה" action={<button type="button" className="doc-back" onClick={load}>נסה שוב</button>} />
