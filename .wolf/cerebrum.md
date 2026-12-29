@@ -459,3 +459,5 @@
 - [2026-12-29] Front referrals now serve several garages: front_partners (name, logo, prices; managed in טפסים → הפניה לכיוון פרונט). One shared number sequence for all garages (user decision). Section renamed 'פרונטים בהטבה'. Garage is picked anew for each logged form (no carry-over). Print passes the logo as a blob URL — a data URL would be repeated on 500 forms.
 - [2026-12-29] User preference: disliked garage choice as big pill buttons and as a loose labelled filter row. Use a dropdown that matches the neighbouring fields, in the same row; filters belong inside the toolbar / card they affect.
 - [2026-12-29] 'מעקב רחבה' is back in the admin's desktop sidebar (was mobile-only since 2026-11-03 because of the yard drawer): it now also holds פרונטים בהטבה, which the drawer doesn't.
+- [2026-12-29] Do-Not-Repeat: two filters of the same kind on one screen (one per card) read as 'the filter doesn't work'. One filter per screen; a report with its own filters goes in a window. A button named after a report must open the report, not link to a page that contains it.
+- [2026-12-29] Partner logos on the front form are printed black & white (user request).

@@ -8,7 +8,8 @@ import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
-import { logoDataUrl, type FrontPartner } from '@/lib/forms/frontPartners'
+import LogoCropper from './LogoCropper'
+import { FULL, bwLogo, readLogo, trimCrop, type Crop, type FrontPartner } from '@/lib/forms/frontPartners'
 
 export default function FrontPartnerModal({ partner, others, tenantId, onSaved, onClose }: {
   partner: FrontPartner | null          // null = a new garage
@@ -22,9 +23,19 @@ export default function FrontPartnerModal({ partner, others, tenantId, onSaved, 
   const { confirm } = useConfirm()
   const [name, setName]       = useState(partner?.name ?? '')
   const [logo, setLogo]       = useState(partner?.logo ?? null)
+  // What the logo is cropped from: the file as uploaded, or the saved logo when editing
+  const [source, setSource]   = useState(partner?.logo ?? null)
+  const [crop, setCrop]       = useState<Crop>(FULL)
   const [regular, setRegular] = useState(String(partner?.price_regular ?? 350))
   const [deal, setDeal]       = useState(String(partner?.price_deal ?? 250))
   const [busy, setBusy]       = useState(false)
+
+  async function applyCrop(src: string, area: Crop | 'auto') {
+    try {
+      const a = area === 'auto' ? await trimCrop(src) : area
+      setLogo(await bwLogo(src, a)); setSource(src); setCrop(a)
+    } catch (err) { showToast((err as Error).message, 'error') }
+  }
 
   async function write(values: Partial<FrontPartner>) {
     setBusy(true)
@@ -51,7 +62,7 @@ export default function FrontPartnerModal({ partner, others, tenantId, onSaved, 
   }
 
   return (
-    <Modal open onClose={() => { if (!busy) onClose() }} title={partner ? 'עריכת מוסך מפנה' : 'מוסך מפנה חדש'} maxWidth={420}
+    <Modal open onClose={() => { if (!busy) onClose() }} title={partner ? 'עריכת מוסך מפנה' : 'מוסך מפנה חדש'} maxWidth={480}
       footer={<>
         {partner && <Button variant="danger" onClick={remove} disabled={busy}>הסרה</Button>}
         <Button variant="secondary" onClick={onClose} disabled={busy}>ביטול</Button>
@@ -64,19 +75,29 @@ export default function FrontPartnerModal({ partner, others, tenantId, onSaved, 
         </div>
         <div>
           <span className="form-label">לוגו</span>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ width: 130, height: 80, border: '1px solid var(--border)', borderRadius: 8, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 6, fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {logo ? <img src={logo} alt="לוגו המוסך" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : 'בלי לוגו יודפס שם המוסך'}
-            </div>
+          {source && <>
+            <LogoCropper src={source} crop={crop} onCrop={c => applyCrop(source, c)} />
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: '6px 0 10px' }}>גררו על הלוגו כדי לבחור מה יישאר. ככל שיש פחות שטח ריק, הלוגו יודפס גדול יותר.</p>
+          </>}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {source && <>
+              <Button size="sm" variant="secondary" onClick={() => applyCrop(source, 'auto')}>חיתוך שטח ריק</Button>
+              <Button size="sm" variant="secondary" onClick={() => applyCrop(source, FULL)}>כל התמונה</Button>
+            </>}
             <Button size="sm" variant="secondary" onClick={() => document.getElementById('fp-logo')?.click()}>{logo ? 'החלפת לוגו' : 'העלאת לוגו'}</Button>
-            {logo && <Button size="sm" variant="secondary" onClick={() => setLogo(null)}>בלי לוגו</Button>}
+            {logo && <Button size="sm" variant="secondary" onClick={() => { setLogo(null); setSource(null) }}>בלי לוגו</Button>}
             <input id="fp-logo" type="file" accept="image/*" aria-label="קובץ לוגו" style={{ display: 'none' }} onChange={async e => {
               const input = e.currentTarget, f = input.files?.[0]
               if (!f) return
-              try { setLogo(await logoDataUrl(f)) } catch (err) { showToast((err as Error).message, 'error') }
+              try { await applyCrop(await readLogo(f), 'auto') } catch (err) { showToast((err as Error).message, 'error') }
               input.value = ''
             }} />
+          </div>
+          <span className="form-label" style={{ marginTop: 12 }}>כך יודפס בטופס (שחור-לבן, בגודל אמיתי בערך)</span>
+          {/* the same box and fit as on the form: 58 × 21 mm */}
+          <div style={{ width: '58mm', maxWidth: '100%', height: '21mm', background: '#fff', outline: '1px dashed var(--border)', direction: 'ltr', color: '#000', fontSize: '18pt', fontWeight: 800, lineHeight: 1.1, display: 'flex', alignItems: 'center' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {logo ? <img src={logo} alt="הלוגו כפי שיודפס" style={{ height: '100%', maxWidth: '100%', objectFit: 'contain', objectPosition: 'left' }} /> : name || 'שם המוסך'}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 12 }}>

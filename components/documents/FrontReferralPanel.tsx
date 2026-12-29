@@ -5,7 +5,6 @@
 // Numbers are claimed in the DB before the print dialog opens, so none is ever printed twice.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useProfile } from '@/lib/contexts/ProfileContext'
 import { useToast } from '@/components/ui/Toast'
@@ -13,8 +12,9 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import Button from '@/components/ui/Button'
 import { YARD_TRACKING_KEY } from '@/lib/yard/access'
 import { printHtml } from '@/lib/print/printHtml'
+import FrontSummaryModal from '@/components/yard-hub/FrontSummaryModal'
 import FrontPartnerModal from './FrontPartnerModal'
-import type { FrontPartner } from '@/lib/forms/frontPartners'
+import { bwLogo, type FrontPartner } from '@/lib/forms/frontPartners'
 import {
   MAX_BATCH, MAX_NUMBER, formNo, frontReferralHtml, loadCounter, reserveNumbers, sheetPairs, type FrontCounter,
 } from '@/lib/forms/frontReferral'
@@ -47,6 +47,7 @@ export default function FrontReferralPanel() {
   const [partners, setPartners]   = useState<FrontPartner[]>([])
   const [partnerId, setPartnerId] = useState('')
   const [editing, setEditing]     = useState<FrontPartner | 'new' | null>(null)
+  const [summary, setSummary]     = useState(false)
   // Nothing is picked for the user when there are several: the choice decides whose form is printed
   const partner = partners.find(p => p.id === partnerId) ?? (partners.length === 1 ? partners[0] : null)
 
@@ -62,7 +63,9 @@ export default function FrontReferralPanel() {
       const { data, error } = await sb.from('front_partners').select('*')
         .eq('tenant_id', tenantId).eq('is_active', true).order('created_at')
       if (error) throw error
-      setPartners(data as FrontPartner[])
+      // Logos saved before black & white became the rule are converted here
+      setPartners(await Promise.all((data as FrontPartner[]).map(async p =>
+        p.logo?.startsWith('data:') ? { ...p, logo: await bwLogo(p.logo).catch(() => p.logo) } : p)))
       apply(await loadCounter(sb, tenantId))
     } catch { setState('error') }
   }, [sb, tenantId, apply])
@@ -148,7 +151,7 @@ export default function FrontReferralPanel() {
             value={from} onChange={e => setFrom(e.target.value)} />
         </div>
         <Button onClick={print} loading={busy} disabled={!!error}>הדפסה</Button>
-        {canTrack && <Link href="/yard-tracking?tab=front" className="doc-back" style={{ marginInlineStart: 'auto', textDecoration: 'none' }}>📋 רישום וסיכום חודשי</Link>}
+        {canTrack && <button type="button" className="doc-back" style={{ marginInlineStart: 'auto' }} onClick={() => setSummary(true)}>📊 סיכום חודשי</button>}
       </div>
 
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14, fontSize: 14 }}>
@@ -169,6 +172,7 @@ export default function FrontReferralPanel() {
           style={{ width: SHEET_W, height: SHEET_H, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0', pointerEvents: 'none' }} />}
       </div>
 
+      {summary && <FrontSummaryModal onClose={() => setSummary(false)} />}
       {editing && tenantId && (
         <FrontPartnerModal partner={editing === 'new' ? null : editing} tenantId={tenantId}
           others={partners.filter(p => editing === 'new' || p.id !== editing.id)}
