@@ -3541,3 +3541,14 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 06:50 | Garage picker redesigned: dropdown (PartnerSelect) in the yard, tracking filters and edit sheet | components/yard-hub | browser-tested | ~12k |
+
+## Session: 2026-12-29 08:22
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+
+## Session: 2026-12-29 11:08
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 11:12 | Sidebar: מעקב רחבה visible to admins on desktop again; PR opened | Sidebar.tsx, globals.css | browser-tested | ~6k |
