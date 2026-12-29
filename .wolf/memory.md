@@ -3557,3 +3557,10 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
+
+## Session: 2026-12-29 12:40
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 12:50 | Front referrals: monthly summary window, single garage filter, logo crop + black & white | FrontSummaryModal, LogoCropper, frontPartners.ts | tsc+eslint+browser ok | ~30k |
+| 13:10 | Front form: Waze barcode and search text in the foot | lib/forms/frontReferral.ts | 5 forms = 3 pages, barcode decoded from the PDF | ~10k |

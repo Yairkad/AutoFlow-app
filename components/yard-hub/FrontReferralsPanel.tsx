@@ -12,7 +12,8 @@ import { formNo } from '@/lib/forms/frontReferral'
 import { useProfile } from '@/lib/contexts/ProfileContext'
 import { parseFrontReferral, vehicleLabel, type FrontReferral, type FrontStatus, type PartnerName } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
-import FrontMonthReport from './FrontMonthReport'
+import Button from '@/components/ui/Button'
+import FrontSummaryModal from './FrontSummaryModal'
 import PartnerSelect from './PartnerSelect'
 import FrontEditSheet from './FrontEditSheet'
 import { Chips, Empty, Field, HubFrame, IconBtn, api, fmtDate, inputCls, inputStyle, type HubVariant } from './ui'
@@ -45,6 +46,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
   const { profile } = useProfile()   // null on the yard terminal
   const canEdit = variant === 'office' && !!profile?.isAdmin
   const [editing, setEditing] = useState<FrontReferral | null>(null)
+  const [summary, setSummary] = useState(false)
 
   // Ministry of Transport lookup while typing — shown for confirmation, never blocks saving
   const [found, setFound] = useState<{ plate: string; label: string | null } | null>(null)
@@ -144,8 +146,6 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
         </div>
       </div>
 
-      {variant === 'office' && <FrontMonthReport rows={rows} partners={partners} />}
-
       <div className="flex gap-3 flex-wrap items-center">
         {/* four filters don't fit a phone: scroll sideways */}
         <div style={{ maxWidth: '100%', overflowX: 'auto' }}><div style={{ minWidth: canEdit ? 410 : 0 }}>
@@ -162,6 +162,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
         )}
         <input type="search" inputMode="numeric" aria-label="חיפוש לפי רכב או מספר טופס" placeholder="חיפוש רכב / טופס"
           className={inputCls} style={{ ...inputStyle, flex: '1 1 150px', width: 'auto', minWidth: 0 }} value={search} onChange={e => setSearch(e.target.value)} />
+        {variant === 'office' && <Button variant="secondary" onClick={() => setSummary(true)}>📊 סיכום חודשי</Button>}
       </div>
 
       {failed && !rows ? <Empty icon="⚠️" text="הרשימה לא נטענה" action={<button type="button" className="doc-back" onClick={load}>נסה שוב</button>} />
@@ -198,6 +199,7 @@ export default function FrontReferralsPanel({ variant }: { variant: HubVariant }
             ))}
           </div>
         )}
+      {summary && <FrontSummaryModal garage={garage} onChanged={load} onClose={() => setSummary(false)} />}
       {editing && profile && <FrontEditSheet row={editing} partners={partners} tenantId={profile.tenantId} onSaved={replace} onClose={() => setEditing(null)} />}
     </HubFrame>
   )

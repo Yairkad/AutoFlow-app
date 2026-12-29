@@ -2096,5 +2096,21 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-28T11:05:00Z"
+  },
+  {
+    "id": "bug-115",
+    "timestamp": "2026-12-29T12:50:00Z",
+    "error_message": "הסינון לפי מוסך לא עובד; כפתור סיכום חודשי רק מפנה למעקב רחבה",
+    "file": "components/yard-hub/FrontReferralsPanel.tsx",
+    "root_cause": "Two separate garage filters on the page: the one in the summary card changed only its counters, not the list. The print screen's button was a plain link.",
+    "fix": "One garage filter for the list; the monthly summary is a window (FrontSummaryModal) with its own table, filters and invoice ticks, opened from both screens",
+    "tags": [
+      "front-referrals",
+      "filter",
+      "ux"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-29T12:50:00Z"
   }
 ]
