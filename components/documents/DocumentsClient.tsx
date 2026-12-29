@@ -982,7 +982,7 @@ export default function DocumentsClient() {
   ]
   // Carries אוטו ליין's own logo, address and prices — not for other garages
   const isAutoLine = profile?.tenantId === LANDING_TENANT_ID
-  if (isAutoLine) builtins.push({ key: 'b:front', group: 'builtin', kind: 'טופס ממוספר', icon: '🎯', title: 'הפניה לכיוון פרונט', sub: 'אוטו ליין ובן גל · מספור רץ', open: () => openView('front') })
+  if (isAutoLine) builtins.push({ key: 'b:front', group: 'builtin', kind: 'טופס ממוספר', icon: '🎯', title: 'הפניה לכיוון פרונט', sub: 'לפי מוסך מפנה · מספור רץ', open: () => openView('front') })
   const hiddenBuiltins = builtins.filter(t => prefs.hidden.includes(t.key))
   const tiles: Tile[] = [
     ...builtins.filter(t => !prefs.hidden.includes(t.key)).map(t => ({

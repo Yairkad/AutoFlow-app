@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireYard } from '@/lib/auth/yard-token'
 import { createServiceClient } from '@/lib/supabase/service'
 import { parseFrontReferral } from '@/lib/yard/front'
+import { isPartner } from '@/lib/yard/frontPartner'
 import { frontVehicle } from '@/lib/yard/frontVehicle'
 
 // Once logged, a form is changed or deleted by the business admin only — never from the yard terminal.
@@ -12,7 +13,7 @@ async function requireAdmin() {
   return auth
 }
 
-// PATCH /api/yard/front/[id] {status?, plate?, form_no?, invoiced?, scan_file_id?, scan_url?}
+// PATCH /api/yard/front/[id] {status?, plate?, form_no?, partner_id?, invoiced?, scan_file_id?, scan_url?}
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin()
   if ('error' in auth) return auth.error
@@ -29,6 +30,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // updated_at decides the month a form is counted in, so only a done / not done change moves it
   if (row.status !== old.status) { update.updated_at = new Date().toISOString(); update.updated_by_name = auth.user.name }
   if (row.plate !== old.plate) update.vehicle = await frontVehicle(row.plate)
+  if (b.partner_id !== undefined && b.partner_id !== old.partner_id) {
+    if (!(await isPartner(sb, auth.user.tenantId, b.partner_id))) return NextResponse.json({ error: 'יש לבחור מוסך מפנה' }, { status: 400 })
+    update.partner_id = b.partner_id
+  }
   if (typeof b.invoiced === 'boolean') update.invoiced = b.invoiced
   if (typeof b.scan_file_id === 'string' && /^https:\/\//.test(b.scan_url ?? '')) {
     update.scan_file_id = b.scan_file_id

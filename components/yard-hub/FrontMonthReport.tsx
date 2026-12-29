@@ -1,6 +1,6 @@
 'use client'
 
-// Monthly summary of the בן גל front-alignment forms: how many were done, for which cars, with print.
+// Monthly summary of the discounted front alignments, for one garage or all of them: how many were done, for which cars, with print.
 
 import { useEffect, useState } from 'react'
 import Button from '@/components/ui/Button'
@@ -8,20 +8,20 @@ import { letterheadHtml } from '@/components/documents/FreeDocEditor'
 import { useProfile } from '@/lib/contexts/ProfileContext'
 import { formNo } from '@/lib/forms/frontReferral'
 import { printHtml } from '@/lib/print/printHtml'
-import { frontMonth, type FrontReferral, type FrontStatus } from '@/lib/yard/front'
+import { frontMonth, type FrontReferral, type FrontStatus, type PartnerName } from '@/lib/yard/front'
 import { formatPlate } from '@/lib/yard/types'
 import { api, fmtDate, inputCls, inputStyle } from './ui'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-const table = (title: string, rows: FrontReferral[]) => !rows.length ? '' : `
+const table = (title: string, rows: FrontReferral[], garage: ((r: FrontReferral) => string) | null) => !rows.length ? '' : `
   <h2>${title} (${rows.length})</h2>
-  <table><thead><tr><th></th><th>מס׳ טופס</th><th>מס׳ רכב</th><th>רכב</th><th>תאריך</th><th>חשבונית</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${formNo(r.form_no)}</td><td><bdi dir="ltr">${formatPlate(r.plate)}</bdi></td><td>${esc(r.vehicle ?? '')}</td><td>${fmtDate(r.updated_at)}</td><td>${r.invoiced ? '✓' : ''}</td></tr>`).join('')}
+  <table><thead><tr><th></th><th>מס׳ טופס</th><th>מס׳ רכב</th><th>רכב</th>${garage ? '<th>מוסך מפנה</th>' : ''}<th>תאריך</th><th>חשבונית</th></tr></thead><tbody>
+  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${formNo(r.form_no)}</td><td><bdi dir="ltr">${formatPlate(r.plate)}</bdi></td><td>${esc(r.vehicle ?? '')}</td>${garage ? `<td>${esc(garage(r))}</td>` : ''}<td>${fmtDate(r.updated_at)}</td><td>${r.invoiced ? '✓' : ''}</td></tr>`).join('')}
   </tbody></table>`
 
-/** rows: the panel's list — any change in it refetches the month. */
-export default function FrontMonthReport({ rows: trigger }: { rows: FrontReferral[] | null }) {
+/** rows: the panel's list — any change in it refetches the month. partnerId '' = all garages. */
+export default function FrontMonthReport({ rows: trigger, partners, partnerId }: { rows: FrontReferral[] | null; partners: PartnerName[]; partnerId: string }) {
   const { profile } = useProfile()
   const [month, setMonth] = useState(() => frontMonth(new Date().toISOString()))
   const [data, setData]   = useState<{ month: string; rows: FrontReferral[] | null } | null>(null)
@@ -36,7 +36,8 @@ export default function FrontMonthReport({ rows: trigger }: { rows: FrontReferra
   }, [month, trigger])
 
   const cur  = data?.month === month ? data : null
-  const rows = cur?.rows ?? []
+  const rows = (cur?.rows ?? []).filter(r => !partnerId || r.partner_id === partnerId)
+  const nameOf = (id?: string | null) => partners.find(p => p.id === id)?.name ?? ''
   const of   = (s: FrontStatus) => rows.filter(r => r.status === s)
   const done = of('done'), notDone = of('not_done')
 
@@ -47,7 +48,9 @@ export default function FrontMonthReport({ rows: trigger }: { rows: FrontReferra
       logo: t.logo_base64 ?? '', license: t.license_number ?? '',
     })
     const [y, m] = month.split('-')
-    printHtml(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סיכום פרונט בן גל ${m}/${y}</title><style>
+    const garage = partnerId ? null : (r: FrontReferral) => nameOf(r.partner_id)
+    const who = partnerId ? ` – ${esc(nameOf(partnerId))}` : ''
+    printHtml(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סיכום פרונטים בהטבה${who} ${m}/${y}</title><style>
       @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;900&display=swap');
       *{box-sizing:border-box;margin:0;padding:0}@page{size:A4 portrait;margin:14mm}
       body{font-family:Heebo,Arial,sans-serif;font-size:11pt;color:#000}
@@ -57,9 +60,9 @@ export default function FrontMonthReport({ rows: trigger }: { rows: FrontReferra
       th{background:#eee}th:first-child,td:first-child{width:12mm;text-align:center}tr{break-inside:avoid}
       /* the letterhead is absolute (made for the free-document page) — put it in the flow here */
       .lh>div{position:static!important;zoom:1.3}</style></head><body><div class="lh">${head}</div>
-      <h1>סיכום כיווני פרונט ללקוחות בן גל – ${m}/${y}</h1>
+      <h1>סיכום פרונטים בהטבה${who} – ${m}/${y}</h1>
       <p class="sum">בוצעו: ${done.length} · לא בוצעו: ${notDone.length}</p>
-      ${table('בוצעו', done)}${table('לא בוצעו', notDone)}</body></html>`)
+      ${table('בוצעו', done, garage)}${table('לא בוצעו', notDone, garage)}</body></html>`)
   }
 
   return (

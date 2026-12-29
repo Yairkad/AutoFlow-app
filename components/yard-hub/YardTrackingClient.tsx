@@ -14,13 +14,13 @@ type Tab = 'loans' | 'requests' | 'front'
 const TABS: { value: Tab; icon: string; label: string; countKey?: string }[] = [
   { value: 'requests', icon: '⏳', label: 'לקוחות ממתינים', countKey: 'yard_requests' },
   { value: 'loans',    icon: '🔁', label: 'השאלות',          countKey: 'yard_loans' },
-  { value: 'front',    icon: '🎯', label: 'פרונט לבן גל' },
+  { value: 'front',    icon: '🎯', label: 'פרונטים בהטבה' },
 ]
 
 // Office view of everything the yard workers record — same panels and data as /yard.
 export default function YardTrackingClient() {
   const { profile } = useProfile()
-  // The בן גל arrangement belongs to אוטו ליין only
+  // The front-alignment referrals belong to אוטו ליין only
   const tabs = TABS.filter(t => t.value !== 'front' || profile?.tenantId === LANDING_TENANT_ID)
   const [tab, setTab] = useState<Tab>('requests')
   const [counts, setCounts] = useState<Record<string, number>>({})

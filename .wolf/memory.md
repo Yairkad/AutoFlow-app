@@ -3525,3 +3525,8 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | 11:05 | Amir export: fixed file names without date | amirExport.ts, AmirExportPanel.tsx | tests ok | ~4k |
 | 11:15 | PR 111 merged before the file-name fix; branch restarted from main. Traced opening balance: print-only by the 2026-07 decision | - | asked user | ~10k |
 | 11:25 | User keeps opening balance print-only (recorded the advance as a payment) | cerebrum.md | no code change | ~1k |
+## Session: 2026-12-29 06:08
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 06:20 | Front referrals: several referring garages (name / logo / price), picker in the yard, per-garage monthly summary (migration 126) | front_partners, FrontPartnerModal, FrontReferral*Panel | browser-tested on a mock DB; בן גל form pixel-identical | ~45k |

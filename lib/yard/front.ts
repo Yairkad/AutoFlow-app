@@ -1,4 +1,4 @@
-// Front-alignment forms from בן גל: the printed number + plate, marked done / not done.
+// Discounted front alignments (פרונטים בהטבה) referred by partner garages: the printed number + plate, marked done / not done.
 
 export type FrontStatus = 'done' | 'not_done'
 
@@ -11,12 +11,16 @@ export interface FrontReferral {
   updated_by_name: string | null
   created_at: string
   updated_at: string
+  partner_id?: string | null      // front_partners; null only on rows logged before migration 126
   // migration 125
   vehicle?: string | null
   invoiced?: boolean
   scan_file_id?: string | null
   scan_url?: string | null
 }
+
+/** A referring garage as the yard sees it (no logo / prices). */
+export interface PartnerName { id: string; name: string; is_active: boolean }
 
 export const vehicleLabel = (v: { make?: string | null; model?: string | null; year?: number | null } | null) =>
   v ? [v.make, v.model, v.year].filter(Boolean).join(' ') || null : null
