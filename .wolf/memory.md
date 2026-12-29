@@ -3552,3 +3552,8 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 11:12 | Sidebar: מעקב רחבה visible to admins on desktop again; PR opened | Sidebar.tsx, globals.css | browser-tested | ~6k |
+
+## Session: 2026-12-29 11:09
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
