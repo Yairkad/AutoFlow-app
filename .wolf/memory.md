@@ -3503,3 +3503,9 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 08:31 | Disk IO #4: user's stats clear app SQL; advised graph + full restart | .wolf/cerebrum.md | awaiting user | ~4k |
+
+## Session: 2026-12-30 08:00
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 08:00 | Disk IO follow-up: project was restarted 12-27; reminder sent, waiting for 7-day graph | — | awaiting user | ~1k |
