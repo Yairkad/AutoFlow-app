@@ -3537,3 +3537,4 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | -- | WhatsApp agent idea put on hold by the user | cerebrum.md | closed | ~1k |
+| -- | Amir export "missing data" report: traced code, no DB access, asked for backup file | cerebrum.md | awaiting user | ~5k |
