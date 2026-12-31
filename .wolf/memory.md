@@ -3514,3 +3514,4 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
+| 09:44 | 24h graph after restart: slight relief, memory still SEVERE; advised stay free unless slow/new email | .wolf/cerebrum.md | need Disk IO graph | ~2k |
