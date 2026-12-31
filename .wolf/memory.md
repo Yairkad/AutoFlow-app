@@ -3526,3 +3526,14 @@ Bug found+fixed during verification (not pre-existing, introduced by the merge's
 | 11:15 | PR 111 merged before the file-name fix; branch restarted from main. Traced opening balance: print-only by the 2026-07 decision | - | asked user | ~10k |
 | 11:25 | User keeps opening balance print-only (recorded the advance as a payment) | cerebrum.md | no code change | ~1k |
 | 11:45 | Scoping AI agent over WhatsApp; PR 112 merged | cerebrum.md | asked user | ~8k |
+
+## Session: 2026-12-29 06:07
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+
+## Session: 2026-12-31 09:46
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| -- | WhatsApp agent idea put on hold by the user | cerebrum.md | closed | ~1k |
